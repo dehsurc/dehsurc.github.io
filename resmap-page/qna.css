@@ -1,0 +1,55 @@
+/* ---------- Q&A (qna.js) ---------- */
+.qna-lead { color: var(--ink-soft); }
+
+.qna-form { margin: 1.4rem 0 0; display: grid; gap: .6rem; }
+.qna-form input, .qna-form textarea {
+  font: inherit; font-size: 15px; color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule-dark); border-radius: 3px;
+  padding: .6rem .75rem; width: 100%; box-sizing: border-box;
+}
+.qna-who { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+@media (max-width: 560px) { .qna-who { grid-template-columns: 1fr; } }
+.qna-form label .opt { font-weight: 400; color: var(--ink-faint); margin-left: .3rem; }
+.qna-form textarea { resize: vertical; min-height: 5.4rem; line-height: 1.55; }
+.qna-form input:focus, .qna-form textarea:focus { outline: none; border-color: var(--accent); }
+.qna-form ::placeholder { color: var(--ink-faint); }
+.qna-form label { font-size: 13px; font-weight: 500; color: var(--ink-soft); display: grid; gap: .3rem; }
+.qna-send { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.qna-send .small { margin: 0; }
+.qna-send .button { background: var(--ink); color: var(--paper); border-color: var(--ink); cursor: pointer; font-family: inherit; }
+.qna-send .button:hover { opacity: .88; }
+.qna-hp { position: absolute; left: -9999px; }   /* honeypot for bots */
+
+.qna-bar {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+  margin: 2.4rem 0 0; padding-bottom: .55rem; border-bottom: 1px solid var(--rule);
+  font-size: 14px; color: var(--ink-faint);
+}
+.qna-tabs { display: flex; gap: 1.1rem; }
+.qna-tabs button {
+  font: inherit; font-size: 14px; background: none; border: 0; padding: 0; cursor: pointer;
+  color: var(--ink-faint);
+}
+.qna-tabs button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+
+.qna-list { list-style: none; margin: 0; padding: 0; }
+.qna-item { padding: 1.35rem 0; border-bottom: 1px solid var(--rule); }
+.qna-meta { font-size: 13px; color: var(--ink-faint); margin-bottom: .35rem; }
+.qna-meta b { color: var(--ink-soft); font-weight: 600; }
+.qna-q { margin: 0; font-weight: 500; }
+.qna-a { margin: .9rem 0 0; padding-left: 1rem; border-left: 2px solid var(--accent); }
+.qna-a p { margin: 0; color: var(--ink-soft); }
+.qna-a .qna-meta b { color: var(--accent); }
+.qna-tag {
+  display: inline-block; margin-left: .35rem; padding: 0 .4rem;
+  font-size: 11px; font-weight: 600; letter-spacing: .02em; line-height: 1.6;
+  border-radius: 2px; color: var(--accent); background: var(--ours-bg);
+}
+.qna-open { display: inline-block; margin-top: .55rem; font-size: 13px; color: var(--ink-faint); }
+.qna-item.pending { opacity: .75; }
+.qna-item.pending .qna-open { color: var(--drop); }
+.qna-status { font-size: 13px; color: var(--ink-faint); margin: 0; min-height: 1.2em; }
+.qna-status.err { color: var(--drop); }
+.qna-send .button:disabled { opacity: .5; cursor: default; }
+.qna-empty { padding: 1.35rem 0; color: var(--ink-faint); font-size: 14px; }

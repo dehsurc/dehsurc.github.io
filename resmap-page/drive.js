@@ -217,6 +217,7 @@
   function measure() {
     stops = Array.prototype.slice
       .call(document.querySelectorAll('main section[id]'))
+      .filter(function (s) { return !s.hidden; })   // Q&A stays hidden until it has a backend
       .map(function (s) {
         var link = document.querySelector('.topbar a[href="#' + s.id + '"]');
         var h2 = s.querySelector('h2');
