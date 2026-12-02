@@ -5,9 +5,12 @@ To switch it on:
 
 1. Make a new Google Sheet (any name), then **Extensions → Apps Script**.
 2. Replace the editor's code with `Code.gs` from this folder and save.
-3. Pick `setup` in the function menu and **Run**. Allow the permissions it
-   asks for (the sheet, e-mail, triggers). This makes the `questions` tab and
-   a 15-minute trigger that e-mails askers once their question is answered.
+3. Pick `setup` in the function menu and **Run**, and allow the permissions it
+   asks for. This makes the 15-minute trigger that e-mails askers once their
+   question is answered (the first question would make it too); the
+   `questions` tab is made on first use.
+   A standalone script (not opened from the sheet) works the same with
+   `SHEET_ID` at the top of `Code.gs` set to the sheet's id.
 4. **Deploy → New deployment → Web app**: Execute as **Me**, Who has access
    **Anyone**. Copy the URL ending in `/exec`.
 5. Put that URL in `ENDPOINT` at the top of `qna.js`, run `sh tools/check.sh`,

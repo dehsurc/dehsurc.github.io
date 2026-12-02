@@ -10,9 +10,10 @@
  * back to ANSWERER when empty. The page shows only approved rows, and never
  * shows column D.
  *
- * Setup: tools/qna/README.md.
+ * Setup: tools/qna/README.md. Bound to the sheet, or standalone with SHEET_ID set.
  */
 
+var SHEET_ID = '';   // EDIT for a standalone script: the sheet's id. Empty = the sheet this script is bound to.
 var SHEET = 'questions';
 var ANSWERER = 'Kyungmin Kim';
 var PAGE = 'https://dehsurc.github.io/resmap-page/#qna';
@@ -20,15 +21,21 @@ var TZ = 'Asia/Seoul';
 var HEAD = ['id', 'created', 'nickname', 'email', 'question', 'approved',
             'answer', 'answered_by', 'answered_at', 'notified'];
 
-/** Run once from the editor: makes the sheet and the e-mail trigger. */
+function book() { return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet(); }
+function questions() {
+  var ss = book(), sh = ss.getSheetByName(SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET);
+    sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+/** The 15-minute answer-mail trigger; made on the first question, or run this once from the editor. */
 function setup() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName(SHEET) || ss.insertSheet(SHEET);
-  sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold');
-  sh.setFrozenRows(1);
-  sh.getRange('F2:F').insertCheckboxes();
-  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('sendAnswerMails').timeBased().everyMinutes(15).create();
+  if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'sendAnswerMails'; })) {
+    ScriptApp.newTrigger('sendAnswerMails').timeBased().everyMinutes(15).create();
+  }
 }
 
 function json(o) {
@@ -40,7 +47,7 @@ function cell(s) { return /^[=+\-@]/.test(s) ? "'" + s : s; }
 
 /** GET: the approved questions, newest first. */
 function doGet() {
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET);
+  var sh = questions();
   var rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues() : [];
   var items = rows.filter(function (r) { return r[0] && r[5] === true; }).map(function (r) {
     var it = { id: String(r[0]), name: String(r[2]), date: day(r[1]), q: String(r[4]) };
@@ -72,7 +79,7 @@ function doPost(e) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET);
+    var sh = questions();
     var id = Utilities.getUuid().slice(0, 8);
     sh.appendRow([id, new Date(), cell(nick), cell(mail), cell(q), false, '', '', '', '']);
     sh.getRange(sh.getLastRow(), 6).insertCheckboxes();
@@ -82,13 +89,14 @@ function doPost(e) {
 
   MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '[ReSMap Q&A] New question',
     (nick || 'Anonymous') + ' asked:\n\n' + q + '\n\nApprove or answer it in the sheet:\n' +
-    SpreadsheetApp.getActiveSpreadsheet().getUrl());
+    book().getUrl());
+  setup();
   return json({ ok: true, id: id });
 }
 
 /** Every 15 min (trigger from setup): tell askers who left an e-mail that their question is answered. */
 function sendAnswerMails() {
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET);
+  var sh = questions();
   if (sh.getLastRow() < 2) return;
   var rng = sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length), rows = rng.getValues();
   rows.forEach(function (r, i) {
