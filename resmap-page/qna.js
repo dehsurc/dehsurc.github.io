@@ -10,7 +10,7 @@
    copy lives in this browser only (localStorage) and drops out as soon as the
    approved question comes back from the sheet. */
 (function () {
-  var ENDPOINT = '';   // EDIT: the web-app URL ending in /exec (tools/qna/README.md)
+  var ENDPOINT = 'https://script.google.com/macros/s/AKfycbydplxBHPRFvYg5hdX7-12Q9CwS4okEKZY1263sJFWs12k0vy3hyp5z30hOc7edC22H/exec';   // Apps Script web app (tools/qna/README.md)
 
   var draft = /[?&]draft(?:[=&]|$)/.test(location.search);
   var sec = document.getElementById('qna');
