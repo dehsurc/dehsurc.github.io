@@ -384,6 +384,37 @@ a:hover > .arrow { transform: translate(.1em, -.1em); }
 
 .soft { color: var(--faint); }
 
+/* ---------- dated lists: news, experience, education ------------------- */
+
+.dated { list-style: none; margin: 0; padding: 0; }
+.dated > li {
+  display: grid;
+  grid-template-columns: 6.6rem minmax(0, 1fr);
+  gap: .75rem;
+  padding: .8rem 0;
+  border-bottom: 1px dotted var(--rule);
+}
+.dated > li:first-child { padding-top: 0; }
+.dated > li:last-child { border-bottom: 0; padding-bottom: 0; }
+.dated .when {
+  font-size: .8rem; color: var(--faint); padding-top: .2rem;
+  font-variant-numeric: tabular-nums lining-nums; white-space: nowrap;
+}
+.dated p { margin: 0; font-size: .95rem; color: var(--soft); }
+.dated h3 { font-size: 1.02rem; font-weight: 600; letter-spacing: -.012em; }
+.dated h3 + p { margin-top: .25rem; font-size: .9rem; }
+.dated a { color: var(--ink); text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.dated a:hover { text-decoration-color: var(--ink); }
+.dated .role {
+  font-size: .76rem; font-weight: 400; color: var(--faint);
+  border: 1px solid var(--rule); border-radius: 2px;
+  padding: .04rem .38rem; margin-left: .35rem; vertical-align: 2px; white-space: nowrap;
+}
+@media (max-width: 46rem) {
+  .dated > li { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
+  .dated .when { padding-top: 0; }
+}
+
 /* ---------- contact ----------------------------------------------------- */
 
 .bigmail {
