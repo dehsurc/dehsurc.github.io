@@ -377,4 +377,17 @@
       requestAnimationFrame(seaFrame);
     })();
   }
+
+  /* ------------------------------------------------------------------ *
+   * Portrait: two photos, a click shows the other one.
+   * ------------------------------------------------------------------ */
+
+  var swap = document.getElementById('portrait-swap');
+  if (swap) {
+    swap.addEventListener('click', function () {
+      var imgs = swap.querySelectorAll('img');
+      for (var k = 0; k < imgs.length; k++) imgs[k].classList.toggle('is-front');
+    });
+  }
+
 })();

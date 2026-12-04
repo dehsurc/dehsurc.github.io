@@ -301,6 +301,18 @@ a:hover > .arrow { transform: translate(.1em, -.1em); }
 .portrait img {
   display: block; width: 100%; height: auto;
 }
+/* Two photos stacked; a click cross-fades to the other one (main.js). */
+.portrait-swap {
+  position: relative; display: block; width: 100%;
+  padding: 0; border: 0; background: none; cursor: pointer;
+}
+.portrait-swap img {
+  transition: opacity .55s cubic-bezier(.4, 0, .2, 1), transform .55s cubic-bezier(.4, 0, .2, 1);
+}
+.portrait-swap img:not(:first-child) { position: absolute; inset: 0; height: 100%; object-fit: cover; }
+.portrait-swap img:not(.is-front) { opacity: 0; transform: scale(1.03); }
+.portrait-swap:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .portrait-swap img { transition: none; } }
 /* ---------- section rows ----------------------------------------------- */
 
 .row {

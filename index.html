@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=261023">
+<link rel="stylesheet" href="style.css?v=261204">
 
 <script>
   // Settle the theme before first paint so the page never flashes.
@@ -82,7 +82,10 @@
   </div>
 
   <figure class="portrait">
-    <img src="portrait.jpg" width="660" height="880" alt="Portrait of Kyungmin&nbsp;Kim">
+    <button class="portrait-swap" id="portrait-swap" type="button" aria-label="Show the other photo">
+      <img class="is-front" src="portrait_night.jpg" width="660" height="880" alt="Kyungmin&nbsp;Kim at night above Seoul">
+      <img src="portrait.jpg" width="660" height="880" alt="Portrait of Kyungmin&nbsp;Kim">
+    </button>
   </figure>
 </header>
 
@@ -168,6 +171,6 @@
   </div>
 </footer>
 
-<script src="main.js?v=260930" defer></script>
+<script src="main.js?v=261204" defer></script>
 </body>
 </html>
