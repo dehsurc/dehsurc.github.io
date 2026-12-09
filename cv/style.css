@@ -24,8 +24,9 @@ body.cv { background-image: none; }          /* no wash behind a document */
 
 /* ---------- the bar ----------------------------------------------------- */
 
-/* No other item in the bar: push the theme switch to the right edge. */
-.cv #theme-toggle { margin-left: auto; }
+/* The PDF link takes the free space, as the CV link does on the home bar,
+   so it sits just left of the theme switch. */
+.cv #theme-toggle { margin-left: 0; }
 
 /* ---------- masthead ---------------------------------------------------- */
 
@@ -144,6 +145,9 @@ body.cv { background-image: none; }          /* no wash behind a document */
 }
 .kit dt { font-weight: 700; color: var(--ink); }
 .kit dd { margin: 0; color: var(--soft); }
+
+/* The download arrow points down, so it nudges down on hover. */
+a.dl:hover > .arrow { transform: translateY(.12em); }
 
 /* ---------- narrow ------------------------------------------------------ */
 
