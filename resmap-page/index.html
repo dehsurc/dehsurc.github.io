@@ -38,7 +38,6 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700&family=Inter+Tight:wght@600;700&display=swap">
 <link rel="stylesheet" href="style.css?v=139">
-<link rel="stylesheet" href="qna.css?v=1">
 
 <!-- Set the theme before first paint so there is no flash. -->
 <script>
@@ -80,7 +79,6 @@
       <li><a href="#results">Quantitative</a></li>
       <li><a href="#qualitative">Qualitative</a></li>
       <li><a href="#cite">Paper</a></li>
-      <li hidden><a href="#qna">Q&amp;A</a></li>
     </ul>
     </div>
   </div>
@@ -645,32 +643,6 @@
   </div>
 </section>
 
-<!-- Q&A: hidden until qna.js has its backend URL (tools/qna/README.md); ?draft shows it. -->
-<section class="reveal" id="qna" hidden>
-  <div class="col">
-    <h2><span class="num">6</span>Q&amp;A</h2>
-    <p class="qna-lead">Questions about the paper or the code. No account needed: post under a nickname or as Anonymous, and the authors answer here.</p>
-    <form class="qna-form" id="qna-form" autocomplete="off">
-      <div class="qna-who">
-        <label><span>Nickname <span class="opt">optional</span></span><input name="nick" placeholder="Anonymous" maxlength="24"></label>
-        <label><span>E-mail <span class="opt">optional, never shown</span></span><input name="email" type="email" placeholder="you@example.com" maxlength="120"></label>
-      </div>
-      <textarea name="q" placeholder="Your question" maxlength="1000" aria-label="Your question" required></textarea>
-      <input class="qna-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <div class="qna-send">
-        <p class="small">Leave an e-mail and we will write to you when it is answered. Questions appear once an author has checked them.</p>
-        <button class="button" type="submit">Post question</button>
-      </div>
-      <p class="qna-status" id="qna-status" aria-live="polite"></p>
-    </form>
-    <div class="qna-bar">
-      <span id="qna-count"></span>
-      <span class="qna-tabs"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="answered" aria-pressed="false">Answered</button><button type="button" data-f="open" aria-pressed="false">Open</button></span>
-    </div>
-    <ol class="qna-list" id="qna-list"></ol>
-  </div>
-</section>
-
 </main>
 
 <!-- The paper reader (paper.js), over the page. -->
@@ -764,7 +736,6 @@
 <script src="main.js?v=136"></script>
 <script src="qual.js?v=137"></script>
 <script src="paper.js?v=136"></script>
-<script src="qna.js?v=2"></script>
 <script src="analytics.js?v=136"></script>
 </body>
 </html>
