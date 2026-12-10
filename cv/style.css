@@ -63,7 +63,15 @@ body.cv { background-image: none; }          /* no wash behind a document */
   gap: .2rem .55rem;
   font-size: .95rem; color: var(--faint);
 }
-.cv-meta > * + *::before {
+/* The two web links travel together, so on a phone they share a line. */
+.cv-meta .web { display: inline-flex; gap: .55rem; white-space: nowrap; }
+/* On screen the city takes its own line, so no dot is left at a line start. */
+.cv-meta .loc { flex-basis: 100%; text-align: center; }
+.cv-meta > .loc::before { content: none; }
+/* The web group is a flex box, so its own gap already spaces the dot. */
+.cv-meta > .web::before { margin-right: 0; }
+.cv-meta > * + *::before,
+.cv-meta .web > * + *::before {
   content: "·";
   /* The separator sits inside the link box, so it picks up the underline
      unless it is taken out of the parent's text-decoration. */
@@ -156,6 +164,10 @@ a.dl:hover > .arrow { transform: translateY(.12em); }
   .cv-row .head { flex-wrap: wrap; gap: .1rem; }
   .cv-note { text-align: left; white-space: normal; }
   .kit > div { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+  /* One item per line instead of a wrap that strands a dot at a line start:
+     mail, then the two web links, then the city. */
+  .cv-meta { flex-direction: column; align-items: center; gap: .15rem; }
+  .cv-meta > * + *::before { content: none; }
 }
 
 /* ---------- paper -------------------------------------------------------
@@ -186,6 +198,9 @@ a.dl:hover > .arrow { transform: translateY(.12em); }
   .cv-head h1 { font-size: 21pt; }
   .cv-sub { font-size: 10.4pt; margin-top: 4pt; }
   .cv-meta { font-size: 9.6pt; margin-top: 3pt; }
+  /* A4 has room for one line, city included. */
+  .cv-meta .loc { flex-basis: auto; }
+  .cv-meta > .loc::before { content: "·"; }
 
   .cv-row { padding-top: 11pt; padding-bottom: 0; break-inside: auto; }
   .cv-row h2 { font-size: 11pt; margin-bottom: 5pt; border-bottom-color: #000; }
