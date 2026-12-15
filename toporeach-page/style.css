@@ -38,7 +38,7 @@
   --paper:#ffffff; --figbg:#fff;
   --disp:"Bricolage Grotesque",system-ui,sans-serif; --body:"Figtree",system-ui,sans-serif; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --pad:96px;
-  --maxw:1200px;
+  --maxw:1320px;
 }
 /* colour bands (hero, 02, 04, cite, footer): IRCV indigo */
 .hero,.sec.alt,.foot{
@@ -329,3 +329,70 @@ table.res{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-nume
 .prc-rel{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#5b6576;margin-top:12px;cursor:pointer}
 .prc-rel input{margin-top:2px;accent-color:#2a78d6}
 .prc-cap{font-size:13px;color:#5b6576;line-height:1.55}
+
+/* ===== type and layout system taken from the NV-CoT reference (sizes, tracking, labels, grids) ===== */
+:root{--ink:#11163a;--ink2:#3d4260;--mute:#62677f;--faint:#9a9eb3;--line:rgba(17,22,58,.16)}
+.hero,.sec.alt,.foot{--ink:#ffffff;--ink2:rgba(255,255,255,.78);--mute:rgba(255,255,255,.6);--faint:rgba(255,255,255,.42);--line:rgba(255,255,255,.18)}
+body{font-size:16px;line-height:1.55}
+/* nav: small caps-like links, as in the reference */
+.links{gap:30px}
+.links a{font-size:11.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.ext{font-size:11.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;border-bottom-color:currentColor}
+/* hero */
+.hero{padding-top:120px;padding-bottom:96px}
+.hero-text{grid-template-columns:1.55fr 1fr;gap:56px}
+h1{font-size:clamp(3.2rem,5.4vw,5.6rem);line-height:.96;letter-spacing:-.035em;font-weight:700}
+.authors{font-size:17px;color:var(--ink)}
+.aff{font-size:14px}
+.btns{gap:12px;margin-top:30px}
+.btn{min-height:50px;padding:0 22px;border-radius:999px;font-size:13.5px;font-weight:700;border:1px solid rgba(255,255,255,.28);background:transparent;color:var(--ink)}
+.btn:hover{background:#fff;color:#11163a;border-color:#fff}
+.btn.primary{background:var(--acc);color:#11163a;border-color:var(--acc)}
+.btn.ghost{min-height:50px;border:0;color:var(--mute);font-weight:600}
+.btn.ghost:hover{background:transparent;color:var(--mute)}
+.tag b{font-size:16px}
+.tag small,.hint{font-size:12px}
+.figcap{font-size:14px}
+/* section heading: label | headline | side text */
+.sec{padding-top:120px;padding-bottom:120px}
+.sec-head{grid-template-columns:1fr 2fr 1fr;column-gap:36px;margin-bottom:64px;align-items:start}
+.sec-head .num{grid-row:auto}
+.sec-head .lead{margin-top:8px;font-size:15.5px;line-height:1.6;color:var(--mute)}
+.sec-head h2:last-child{grid-column:2/4}
+.num{font-family:var(--mono);font-weight:700;font-size:11.5px;line-height:1.2;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);padding-top:14px}
+.sec.alt .num{color:var(--acc)}
+h2{font-size:clamp(2.7rem,5.2vw,5.4rem);line-height:1;letter-spacing:-.035em;font-weight:700}
+.h3big{font-size:clamp(2rem,3vw,2.8rem);line-height:1;letter-spacing:-.04em;margin-top:14px}
+.lead{font-size:17px}
+/* comparison grid: 1px rules between cells, square corners */
+.cards{gap:1px;background:var(--line);border:1px solid var(--line)}
+.cards.three{margin-bottom:72px}
+.card{border:0;padding:28px;background:var(--bg);min-height:250px;display:flex;flex-direction:column}
+.step{font-family:var(--mono);font-weight:700;font-size:15px;color:var(--faint)}
+.card h3{font-size:22px;line-height:1.2;letter-spacing:-.025em;margin:auto 0 12px;padding-top:40px}
+.card p:not(.step){font-size:14.5px;color:var(--mute)}
+/* metric grid: featured first cell */
+.tiles{gap:1px;background:var(--line);border:1px solid var(--line);grid-template-columns:1.55fr repeat(3,1fr);margin-bottom:72px}
+.tile{border:0;padding:24px;background:var(--bg);min-height:220px;display:flex;flex-direction:column}
+.tile .small{font-family:var(--mono);font-weight:700;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.tile b{margin:auto 0 0;font-size:clamp(3.4rem,5vw,5.6rem);line-height:.9;letter-spacing:-.04em;font-weight:700}
+.tile span{margin-top:16px;font-size:13px;color:var(--mute)}
+.hero-tile{border:0;background:#232e6e}
+.hero-tile b{color:#fff}
+.stats{gap:1px;background:var(--line);border:1px solid var(--line)}
+.stat{border:0;padding:22px;background:var(--bg)}
+.stat b{font-size:clamp(2.6rem,3.6vw,3.6rem);letter-spacing:-.04em;line-height:.9}
+/* panels and figures: the reference's figure windows */
+.panel{border-radius:18px}
+.fig{border-radius:18px}
+.bib{border-radius:0}
+@media (max-width:1000px){
+  .sec-head{grid-template-columns:1fr}
+  .sec-head h2:last-child{grid-column:auto}
+  .hero-text{grid-template-columns:1fr}
+  .tiles{grid-template-columns:1fr 1fr}
+  .card{min-height:0}
+  .card h3{padding-top:18px}
+  h1{font-size:clamp(2.6rem,10vw,3.4rem)}
+  h2{font-size:clamp(2.2rem,9vw,2.8rem)}
+}
