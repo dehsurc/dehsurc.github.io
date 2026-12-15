@@ -45,6 +45,7 @@ const NOTES = {
     box.querySelectorAll('.val').forEach(s => {
       const i = +s.dataset.i, v = 100 * (s.dataset.k === '0' ? L[i] : R[i]) / U[i];
       s.style.left = v + '%';
+      s.classList.toggle('out', v < 14);   // short bars: value sits outside the bar
       s.textContent = v.toFixed(1) + '%';
     });
     document.getElementById('chartNote').innerHTML = NOTES[ds];
