@@ -7,7 +7,7 @@
 <meta name="description" content="OpenLane-V2 Reachability (OLR) and TopoReach: lane topology reasoning beyond endpoint matching.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Gelasio:ital,wght@1,400&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Gelasio:ital,wght@1,400&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -43,8 +43,8 @@
   </div>
 
   <div class="compare" id="compare" style="--pos:50%">
-    <img class="layer base" src="assets/scene_olv2.png" alt="OpenLane-V2: centerlines are drawn inside the intersection, so connected lanes touch." draggable="false">
-    <img class="layer top" src="assets/scene_olr.png" alt="OLR: each entry lane links directly to the exit lanes it can reach." draggable="false">
+    <img class="layer base" src="assets/scene_olv2.webp" width="1500" height="1300" alt="OpenLane-V2: centerlines are drawn inside the intersection, so connected lanes touch." draggable="false">
+    <img class="layer top" src="assets/scene_olr.webp" width="1500" height="1300" alt="OLR: each entry lane links directly to the exit lanes it can reach." draggable="false">
     <div class="handle"><span>⇆</span></div>
     <div class="tag left"><b>OpenLane-V2</b><small>connected lanes touch</small></div>
     <div class="tag right"><b>OLR</b><small>entry lane → exits it can reach</small></div>
@@ -183,7 +183,7 @@
     <h2>TopoReach. Designed around what <span class="em">reachability</span> demands.</h2>
   </div>
   <figure class="fig light wide">
-    <img src="assets/architecture.jpg" alt="Overview of TopoReach.">
+    <img src="assets/architecture.webp" width="2400" height="857" loading="lazy" decoding="async" alt="Overview of TopoReach.">
   </figure>
   <div class="cards four">
     <article class="card">
@@ -264,7 +264,7 @@
     <p class="lead">Prior methods miss many connections (orange) and link some lanes to unreachable exits (red). TopoReach keeps nearly all connections correct, even at a more complex intersection.</p>
   </div>
   <figure class="fig light wide">
-    <img src="assets/qualitative.jpg" alt="Qualitative comparison on two OLR intersection frames.">
+    <img src="assets/qualitative.webp" width="2600" height="1223" loading="lazy" decoding="async" alt="Qualitative comparison on two OLR intersection frames.">
   </figure>
 </section>
 
