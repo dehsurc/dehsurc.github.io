@@ -1,0 +1,291 @@
+// ---------- hero compare slider ----------
+(() => {
+  const el = document.getElementById('compare');
+  if (!el) return;
+  let drag = false;
+  const set = x => {
+    const r = el.getBoundingClientRect();
+    const p = Math.min(98, Math.max(2, (x - r.left) / r.width * 100));
+    el.style.setProperty('--pos', p + '%');
+  };
+  el.addEventListener('pointerdown', e => { drag = true; el.classList.add('used'); el.setPointerCapture(e.pointerId); set(e.clientX); });
+  el.addEventListener('pointermove', e => { if (drag) set(e.clientX); });
+  ['pointerup', 'pointercancel'].forEach(t => el.addEventListener(t, () => { drag = false; }));
+})();
+
+// ---------- 01: endpoint rule vs learned heads ----------
+// TOP_ll (%) on connections at intersections: [learned, endpoint rule, upper bound] on each method's detected lanes.
+const METHODS = ['TopoNet', 'TopoMLP', 'TopoLogic', 'TopoFG', 'TopoPoint', 'CoPo'];
+const TOPDATA = {
+  OLv2: [[14.6430, 29.4849, 33.3081, 38.1532, 37.7256, 38.8651],
+         [31.3961, 32.2228, 33.6529, 38.5273, 36.5185, 42.0203],
+         [33.8322, 34.2384, 35.9111, 40.2656, 39.0526, 43.5387]],
+  OLR:  [[11.0244, 27.8948, 11.8586, 15.6791, 34.6201, 36.5654],
+         [0.1114, 0.1499, 0.1144, 0.1417, 0.1516, 0.1671],
+         [41.8537, 40.5528, 43.6194, 47.0537, 46.6870, 47.9523]],
+};
+const NOTES = {
+  OLv2: 'On OpenLane-V2 the rule reaches <b>92.8–96.5%</b> of the upper bound, on par with learned heads.',
+  OLR: 'On OLR the same rule reaches <b>0.3–0.4%</b>: connected lanes no longer touch.',
+};
+(() => {
+  const box = document.getElementById('bars');
+  if (!box) return;
+  box.innerHTML = METHODS.map((m, i) => `
+    <div class="row"><span class="name">${m}</span><div class="pair">
+      <div class="track"><div class="fill learned" data-k="0" data-i="${i}"></div><span class="val" data-k="0" data-i="${i}"></span><i class="ub"></i></div>
+      <div class="track"><div class="fill rule" data-k="1" data-i="${i}"></div><span class="val" data-k="1" data-i="${i}"></span><i class="ub"></i></div>
+    </div></div>`).join('');
+  const draw = ds => {
+    const [L, R, U] = TOPDATA[ds];
+    box.querySelectorAll('.fill').forEach(f => {
+      const i = +f.dataset.i, v = 100 * (f.dataset.k === '0' ? L[i] : R[i]) / U[i];
+      f.style.width = v + '%';
+    });
+    box.querySelectorAll('.val').forEach(s => {
+      const i = +s.dataset.i, v = 100 * (s.dataset.k === '0' ? L[i] : R[i]) / U[i];
+      s.style.left = v + '%';
+      s.textContent = v.toFixed(1) + '%';
+    });
+    document.getElementById('chartNote').innerHTML = NOTES[ds];
+  };
+  document.querySelectorAll('#dsSeg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#dsSeg button').forEach(x => x.classList.toggle('on', x === b));
+    draw(b.dataset.ds);
+  }));
+  draw('OLv2');
+})();
+
+// ---------- 04: main table ----------
+// [method, venue, OLS, DET_l, DET_t, TOP_ll, TOP_lt] ; marks: 'b' best, 'u' second.
+const RES = {
+  A: [['TopoNet', "arXiv'23", 39.7, 31.1, 44.9, 11.3, 24.4],
+      ['TopoMLP', "ICLR'24", 44.2, 29.8, 51.2, 19.7, 26.4],
+      ['TopoLogic', "NeurIPS'24", 40.4, 31.1, 44.0, 13.0, 25.5],
+      ['TopoFG', "AAAI'26", 42.4, 32.1, 44.4, 16.6, 27.4],
+      ['TopoPoint', "NeurIPS'25", 46.9, 29.9, 53.3, 24.1, 30.8],
+      ['CoPo', "KDD'26", 47.2, 31.9, 47.4, 26.8, 33.5],
+      ['TopoReach (Ours)', '—', 51.4, 33.7, 53.6, 32.7, 37.3]],
+  B: [['TopoNet', "arXiv'23", 38.0, 26.3, 52.1, 10.1, 17.5],
+      ['TopoMLP', "ICLR'24", 43.9, 28.9, 58.9, 18.5, 20.1],
+      ['TopoLogic', "NeurIPS'24", 40.1, 28.6, 54.3, 11.8, 18.5],
+      ['TopoFG', "AAAI'26", 40.8, 27.0, 46.8, 18.0, 22.1],
+      ['TopoPoint', "NeurIPS'25", 46.3, 27.4, 60.5, 22.7, 24.5],
+      ['CoPo', "KDD'26", 47.5, 31.3, 59.8, 24.3, 24.7],
+      ['TopoReach (Ours)', '—', 51.4, 33.1, 62.8, 32.0, 28.2]],
+};
+(() => {
+  const t = document.getElementById('resTable');
+  if (!t) return;
+  const head = '<tr><th>Method</th><th>Venue</th><th>OLS</th><th>DET<sub>l</sub></th><th>DET<sub>t</sub></th><th class="g">TOP<sub>ll</sub></th><th>TOP<sub>lt</sub></th></tr>';
+  const draw = s => {
+    const rows = RES[s];
+    const rank = c => [...new Set(rows.map(r => r[c]))].sort((a, b) => b - a);
+    const ranks = [2, 3, 4, 5, 6].map(rank);
+    t.innerHTML = head + rows.map((r, ri) => `<tr class="${ri === rows.length - 1 ? 'ours' : ''}">` +
+      r.map((v, c) => {
+        if (c < 2) return `<td>${v}</td>`;
+        const rk = ranks[c - 2];
+        const txt = v.toFixed(1);
+        const cell = v === rk[0] ? `<b>${txt}</b>` : v === rk[1] ? `<u>${txt}</u>` : txt;
+        return `<td class="${c === 5 ? 'g' : ''}">${cell}</td>`;
+      }).join('') + '</tr>').join('');
+  };
+  document.querySelectorAll('#subSeg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#subSeg button').forEach(x => x.classList.toggle('on', x === b));
+    draw(b.dataset.sub);
+  }));
+  draw('A');
+})();
+
+// ---------- nav highlight + copy ----------
+(() => {
+  const links = [...document.querySelectorAll('.links a')];
+  const secs = links.map(a => document.querySelector(a.getAttribute('href')));
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
+  }), { rootMargin: '-45% 0px -50% 0px' });
+  secs.forEach(s => s && io.observe(s));
+  const btn = document.getElementById('copyBib');
+  btn && btn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(document.getElementById('bibText').textContent); btn.textContent = 'Copied'; }
+    catch { btn.textContent = 'Select & copy'; }
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+  });
+})();
+
+// ---------- 01: endpoint-rule demo on ground-truth lanes ----------
+(() => {
+  const D = window.RULE_DEMO, svg = document.getElementById('demoSvg');
+  if (!D || !svg) return;
+  const NOTE = {
+    olv2: 'OpenLane-V2 annotates the centerlines inside the intersection, so connected lanes touch and an endpoint rule finds the connections.',
+    olr: 'OLR removes them and links each entry lane directly to the exit lanes it can reach. An entry lane and the exits it reaches do not touch, so the rule recovers almost none of these connections.',
+  };
+  const st = { ds: 'olv2', i: 0, tau: 3 };
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const d2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const arc = (a, b, H) => {
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+    const k = Math.min(.22 * L, H * .18), cx = mx - dy / L * k, cy = my + dx / L * k;
+    return `M${a[0]},${a[1]} Q${cx},${cy} ${b[0]},${b[1]}`;
+  };
+  const draw = () => {
+    const sc = D[st.i], S = sc[st.ds], H = sc.H, L = S.lanes, u = H / 64;
+    svg.setAttribute('viewBox', `${-H} ${-H} ${2 * H} ${2 * H}`);
+    svg.innerHTML = '';
+    const g = { tau: el('g', {}), lane: el('g', {}), gt: el('g', {}), hit: el('g', {}), fp: el('g', {}), dot: el('g', {}) };
+    const inside = p => Math.abs(p[0]) <= H && Math.abs(p[1]) <= H;
+    L.forEach(l => {
+      let seg = [];
+      const flush = () => { if (seg.length > 1) g.lane.appendChild(el('polyline', { points: seg.map(p => p.join(',')).join(' '), fill: 'none', stroke: l.c && st.ds === 'olv2' ? 'var(--lanec)' : 'var(--lane)', 'stroke-width': 1.6 * u, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })); seg = []; };
+      l.p.forEach((p, k) => { if (l.m[k]) seg.push(p); else flush(); }); flush();
+      if (inside(l.e)) g.tau.appendChild(el('circle', { cx: l.e[0], cy: l.e[1], r: st.tau, fill: 'var(--tauf)', stroke: 'var(--taus)', 'stroke-width': .5 * u }));
+      if (inside(l.e)) g.dot.appendChild(el('circle', { cx: l.e[0], cy: l.e[1], r: 1.1 * u, fill: 'var(--laneend)' }));
+      const n = l.p.length, a = l.p[n - 1], b = l.p[n - 3], dx = a[0] - b[0], dy = a[1] - b[1], m = Math.hypot(dx, dy) || 1, ux = dx / m, uy = dy / m, s = 2.6 * u;
+      if (inside(l.e) && l.m[n - 1]) g.lane.appendChild(el('path', { d: `M${a[0] - ux * s * 1.6 - uy * s},${a[1] - uy * s * 1.6 + ux * s} L${a[0] - ux * s * .2},${a[1] - uy * s * .2} L${a[0] - ux * s * 1.6 + uy * s},${a[1] - uy * s * 1.6 - ux * s}`, fill: 'none', stroke: 'var(--laneend)', 'stroke-width': .9 * u, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+      if (inside(l.s)) g.dot.appendChild(el('circle', { cx: l.s[0], cy: l.s[1], r: 1.1 * u, fill: 'none', stroke: 'var(--laneend)', 'stroke-width': .6 * u }));
+    });
+    const gtAll = new Set(S.gt.map(([a, b]) => a + ',' + b));
+    const X = S.x;
+    let found = 0;
+    X.forEach(([a, b]) => {
+      const p = L[a].e, q = L[b].s, hit = d2(p, q) < st.tau;
+      if (hit) found++;
+      if (d2(p, q) < 1) {
+        g[hit ? 'hit' : 'gt'].appendChild(el('circle', { cx: p[0], cy: p[1], r: (hit ? 2.2 : 2) * u, fill: hit ? 'var(--orange)' : 'none', stroke: hit ? 'none' : 'var(--acc)', 'stroke-width': .8 * u }));
+      } else {
+        g.gt.appendChild(el('path', { d: arc(p, q, H), fill: 'none', stroke: 'var(--acc)', 'stroke-width': 1.2 * u, 'stroke-dasharray': `${2.4 * u} ${1.8 * u}`, opacity: hit ? .25 : .9 }));
+        if (hit) g.hit.appendChild(el('path', { d: arc(p, q, H), fill: 'none', stroke: 'var(--orange)', 'stroke-width': 2.2 * u }));
+      }
+    });
+    let fp = 0;
+    L.forEach((la, a) => L.forEach((lb, b) => {
+      if (a === b || gtAll.has(a + ',' + b) || d2(la.e, lb.s) >= st.tau) return;
+      fp++;
+      if (inside(la.e) && inside(lb.s)) g.fp.appendChild(el('path', { d: `M${la.e[0]},${la.e[1]} L${lb.s[0]},${lb.s[1]}`, stroke: 'var(--red)', 'stroke-width': 1.1 * u, 'stroke-dasharray': `${1.4 * u} ${1.2 * u}` }));
+    }));
+    ['tau', 'lane', 'gt', 'fp', 'hit', 'dot'].forEach(k => svg.appendChild(g[k]));
+    document.getElementById('foundN').textContent = found;
+    document.getElementById('foundD').textContent = '/ ' + X.length;
+    document.getElementById('fpN').textContent = fp;
+    document.getElementById('tauVal').textContent = st.tau.toFixed(1);
+    document.getElementById('demoNote').textContent = NOTE[st.ds];
+  };
+  const seg = (id, key, conv) => document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle('on', x === b));
+    st[key] = conv(b); draw();
+  }));
+  seg('demoDs', 'ds', b => b.dataset.ds);
+  seg('demoScene', 'i', b => +b.dataset.i);
+  document.getElementById('tau').addEventListener('input', e => { st.tau = +e.target.value; draw(); });
+  draw();
+})();
+
+// OLR scoring example: the paper figure, rebuilt from its PPTX (assets/olr_scoring.js).
+(() => {
+  const D = window.OLR_SCORING; if (!D) return;
+  const tpl = new DOMParser().parseFromString(D.svg, 'image/svg+xml').documentElement;
+  const VERDICT = {
+    olv2: { a: [['DET<sub>l</sub>', 'FP', 'fp'], ['TOP<sub>ll</sub>', 'missed', 'fp']], b: [['DET<sub>l</sub>', 'FP', 'fp'], ['TOP<sub>ll</sub>', 'missed', 'fp']] },
+    olr:  { a: [['RTOP<sub>ll</sub>', 'TP', 'tp']], b: [['RTOP<sub>ll</sub>', 'FP', 'fp']] },
+  };
+  const stages = ['olv2', 'olr'].map(row => {
+    const svg = document.getElementById(row === 'olv2' ? 'scoreOlv2' : 'scoreOlr');
+    svg.innerHTML = tpl.innerHTML;
+    svg.querySelectorAll('[data-q]').forEach(g => { if (!g.dataset.q.endsWith(row)) g.remove(); });
+    return { row, svg, cur: null };
+  });
+  const box = q => { const [x, y, w, h] = D.quads[q]; return [x, y, w, h]; };
+  // Switching exits cross-fades the panel (panning would sweep across the gap between panels).
+  const pan = (s, to, ms) => {
+    if (!ms || !s.cur) { s.svg.setAttribute('viewBox', to.join(' ')); s.cur = to; return; }
+    s.svg.style.opacity = 0;
+    setTimeout(() => { s.svg.setAttribute('viewBox', to.join(' ')); s.cur = to; s.svg.style.opacity = 1; }, ms / 2);
+  };
+  const show = (x, ms) => stages.forEach(s => {
+    pan(s, box(x + s.row), ms);
+    document.getElementById(s.row === 'olv2' ? 'verdOlv2' : 'verdOlr').innerHTML =
+      VERDICT[s.row][x].map(([m, v, c]) => `<span>${m}<b class="${c}">${v}</b></span>`).join('');
+  });
+  document.querySelectorAll('#scoreExit button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#scoreExit button').forEach(o => o.classList.toggle('on', o === b));
+    show(b.dataset.x, 300);
+  }));
+  document.querySelectorAll('.score-legend span').forEach(sp => {
+    const stage = sp.closest('.score-col').querySelector('.score-stage');
+    sp.addEventListener('mouseenter', () => { stage.classList.add('focus'); stage.querySelectorAll(`[data-role="${sp.dataset.role}"]`).forEach(g => g.classList.add('on')); });
+    sp.addEventListener('mouseleave', () => { stage.classList.remove('focus'); stage.querySelectorAll('.on').forEach(g => g.classList.remove('on')); });
+  });
+  show('a', 0);
+})();
+
+// PR curves of connections across an intersection with ground-truth lanes (assets/pr_curves.js).
+(() => {
+  const D = window.PR_CURVES, svg = document.getElementById('prSvg'); if (!D || !svg) return;
+  const NS = 'http://www.w3.org/2000/svg', W = 520, H = 440, L = 52, R = 14, T = 14, B = 46;
+  const sx = r => L + r / 100 * (W - L - R), sy = p => H - B - p / 100 * (H - T - B);
+  const el = (t, a, p = svg) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+  const plot = svg.parentNode, tip = document.getElementById('prTip');
+  for (let v = 0; v <= 100; v += 20) {
+    el('line', { class: 'grid', x1: sx(v), x2: sx(v), y1: sy(0), y2: sy(100) }); el('line', { class: 'grid', x1: sx(0), x2: sx(100), y1: sy(v), y2: sy(v) });
+    el('text', { class: 'tick', x: sx(v), y: sy(0) + 18, 'text-anchor': 'middle' }).textContent = v;
+    el('text', { class: 'tick', x: sx(0) - 8, y: sy(v) + 4, 'text-anchor': 'end' }).textContent = v;
+  }
+  el('line', { class: 'ax', x1: sx(0), x2: sx(100), y1: sy(0), y2: sy(0) }); el('line', { class: 'ax', x1: sx(0), x2: sx(0), y1: sy(0), y2: sy(100) });
+  el('text', { class: 'lab', x: (sx(0) + sx(100)) / 2, y: H - 8, 'text-anchor': 'middle' }).textContent = 'Recall (%)';
+  el('text', { class: 'lab', x: 14, y: (sy(0) + sy(100)) / 2, 'text-anchor': 'middle', transform: `rotate(-90 14 ${(sy(0) + sy(100)) / 2})` }).textContent = 'Precision (%)';
+  const d = pts => 'M' + pts.map(([r, p]) => sx(r).toFixed(1) + ' ' + sy(p).toFixed(1)).join('L');
+  el('path', { class: 'cv', d: d(D.rule), stroke: '#5b6576', 'stroke-width': 1.3, 'stroke-dasharray': '6 3' });
+  el('text', { class: 'tick', x: sx(97), y: sy(D.rule[1][1]) - 7, 'text-anchor': 'end' }).textContent = 'Endpoint rule';
+  const gRel = el('g', { style: 'display:none' }), gCur = el('g', {}), gDot = el('g', {});
+  const M = D.methods.slice().reverse();
+  M.forEach(m => {
+    const ours = m.key === 'ours';
+    if (m.released) m.rel = el('path', { class: 'cv', d: d(m.released), stroke: m.color, 'stroke-width': 1.3, 'stroke-dasharray': '5 3' }, gRel);
+    m.cv = el('path', { class: 'cv', d: d(m.pts), stroke: m.color, 'stroke-width': ours ? 3 : 1.7 }, gCur);
+    m.dt = el('circle', { class: 'dot', cx: sx(m.dot[0]), cy: sy(m.dot[1]), r: ours ? 5.5 : 4.2, fill: m.color }, gDot);
+  });
+  const cross = el('line', { class: 'cross', y1: sy(0), y2: sy(100) });
+  const hp = {}; D.methods.forEach(m => hp[m.key] = el('circle', { class: 'hp', r: 4, fill: m.color }));
+  // legend table, ranked by AP_{>0.5} as in the paper
+  const tb = document.querySelector('#prLeg tbody');
+  const off = new Set();
+  D.methods.forEach(m => {
+    const tr = document.createElement('tr'); if (m.key === 'ours') tr.className = 'ours';
+    tr.innerHTML = `<td><i class="ln" style="border-color:${m.color}"></i></td><td>${m.label}</td><td>${m.ap.toFixed(1)}</td><td>${m.ap05.toFixed(1)}</td>`;
+    tb.appendChild(tr); m.tr = tr;
+    tr.addEventListener('mouseenter', () => focus(m)); tr.addEventListener('mouseleave', () => focus(null));
+    tr.addEventListener('click', () => { off.has(m.key) ? off.delete(m.key) : off.add(m.key); tr.classList.toggle('off', off.has(m.key)); vis(); });
+  });
+  const vis = () => D.methods.forEach(m => { const v = off.has(m.key) ? 'none' : ''; m.cv.style.display = v; m.dt.style.display = v; if (m.rel) m.rel.style.display = v; });
+  const focus = m => {
+    plot.classList.toggle('hl', !!m);
+    D.methods.forEach(o => { const on = o === m; o.cv.classList.toggle('on', on); o.dt.classList.toggle('on', on); if (o.rel) o.rel.classList.toggle('on', on); });
+  };
+  document.getElementById('prRel').addEventListener('change', e => gRel.style.display = e.target.checked ? '' : 'none');
+  // precision of each curve at a given recall (curves run from high to low precision as recall grows)
+  const at = (pts, r) => {
+    let best = null;
+    for (let i = 1; i < pts.length; i++) {
+      const [r0, p0] = pts[i - 1], [r1, p1] = pts[i];
+      if ((r0 - r) * (r1 - r) <= 0 && r1 !== r0) { const p = p0 + (p1 - p0) * (r - r0) / (r1 - r0); best = best === null ? p : Math.max(best, p); }
+    }
+    return best;
+  };
+  const move = ev => {
+    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const q = pt.matrixTransform(svg.getScreenCTM().inverse()), r = (q.x - L) / (W - L - R) * 100;
+    if (r < 0 || r > 100) return leave();
+    cross.setAttribute('x1', sx(r)); cross.setAttribute('x2', sx(r)); cross.style.opacity = .5;
+    const rows = D.methods.filter(m => !off.has(m.key)).map(m => [m, at(m.pts, r)]).filter(x => x[1] !== null).sort((a, b) => b[1] - a[1]);
+    D.methods.forEach(m => hp[m.key].style.opacity = 0);
+    rows.forEach(([m, p]) => { const c = hp[m.key]; c.setAttribute('cx', sx(r)); c.setAttribute('cy', sy(p)); c.style.opacity = 1; });
+    tip.innerHTML = `<b>Recall ${r.toFixed(0)}%</b><br>` + rows.map(([m, p]) => `<i style="background:${m.color}"></i>${m.label} ${p.toFixed(1)}`).join('<br>');
+    const box = plot.getBoundingClientRect(), x = ev.clientX - box.left, flip = x > box.width * .55;
+    tip.style.left = (flip ? x - tip.offsetWidth - 14 : x + 14) + 'px'; tip.style.top = Math.max(0, ev.clientY - box.top - 40) + 'px'; tip.style.opacity = 1;
+  };
+  const leave = () => { cross.style.opacity = 0; tip.style.opacity = 0; D.methods.forEach(m => hp[m.key].style.opacity = 0); };
+  svg.addEventListener('mousemove', move); svg.addEventListener('mouseleave', leave);
+})();
