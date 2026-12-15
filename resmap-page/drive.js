@@ -372,7 +372,7 @@
    * ---------------------------------------------------------------- */
 
   function resize() {
-    var on = window.innerWidth >= MIN_VIEWPORT && !reduceMotion.matches;
+    var on = window.innerWidth >= MIN_VIEWPORT;
     road.hidden = !on;
     cockpit.hidden = !on;
     root.classList.toggle('has-road', on);

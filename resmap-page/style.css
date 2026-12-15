@@ -782,12 +782,6 @@ section { padding: 3.4rem 0; }
   html { scroll-behavior: auto; }
   * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   .js .reveal > .col { opacity: 1; transform: none; }
-  /* A driving model is motion by definition. drive.js declines to start under
-     this preference; this is the belt to that pair of braces. */
-  #road, #cockpit { display: none !important; }
-  .has-road body { padding-inline: 0; }
-  .has-road .topbar { display: block; top: 0; }
-  .has-road .nav-scroll { display: block; }
 }
 
 
