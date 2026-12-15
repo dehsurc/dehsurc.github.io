@@ -142,7 +142,7 @@ const RES = {
       let seg = [];
       const flush = () => { if (seg.length > 1) g.lane.appendChild(el('polyline', { points: seg.map(p => p.join(',')).join(' '), fill: 'none', stroke: l.c && st.ds === 'olv2' ? 'var(--lanec)' : 'var(--lane)', 'stroke-width': 1.6 * u, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })); seg = []; };
       l.p.forEach((p, k) => { if (l.m[k]) seg.push(p); else flush(); }); flush();
-      if (inside(l.e)) g.tau.appendChild(el('circle', { cx: l.e[0], cy: l.e[1], r: st.tau, fill: 'var(--tauf)', stroke: 'var(--taus)', 'stroke-width': .5 * u }));
+      if (inside(l.e)) g.tau.appendChild(el('circle', { cx: l.e[0], cy: l.e[1], r: st.tau, fill: 'var(--tauf)', stroke: 'var(--taus)', 'stroke-width': .5 * u, 'stroke-dasharray': `${1.2 * u} ${1 * u}` }));
       if (inside(l.e)) g.dot.appendChild(el('circle', { cx: l.e[0], cy: l.e[1], r: 1.1 * u, fill: 'var(--laneend)' }));
       const n = l.p.length, a = l.p[n - 1], b = l.p[n - 3], dx = a[0] - b[0], dy = a[1] - b[1], m = Math.hypot(dx, dy) || 1, ux = dx / m, uy = dy / m, s = 2.6 * u;
       if (inside(l.e) && l.m[n - 1]) g.lane.appendChild(el('path', { d: `M${a[0] - ux * s * 1.6 - uy * s},${a[1] - uy * s * 1.6 + ux * s} L${a[0] - ux * s * .2},${a[1] - uy * s * .2} L${a[0] - ux * s * 1.6 + uy * s},${a[1] - uy * s * 1.6 - ux * s}`, fill: 'none', stroke: 'var(--laneend)', 'stroke-width': .9 * u, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
@@ -155,10 +155,10 @@ const RES = {
       const p = L[a].e, q = L[b].s, hit = d2(p, q) < st.tau;
       if (hit) found++;
       if (d2(p, q) < 1) {
-        g[hit ? 'hit' : 'gt'].appendChild(el('circle', { cx: p[0], cy: p[1], r: (hit ? 2.2 : 2) * u, fill: hit ? 'var(--orange)' : 'none', stroke: hit ? 'none' : 'var(--acc)', 'stroke-width': .8 * u }));
+        g[hit ? 'hit' : 'gt'].appendChild(el('circle', { cx: p[0], cy: p[1], r: (hit ? 2.2 : 2) * u, fill: hit ? 'var(--rule)' : 'none', stroke: hit ? 'none' : 'var(--conn)', 'stroke-width': .8 * u }));
       } else {
-        g.gt.appendChild(el('path', { d: arc(p, q, H), fill: 'none', stroke: 'var(--acc)', 'stroke-width': 1.2 * u, 'stroke-dasharray': `${2.4 * u} ${1.8 * u}`, opacity: hit ? .25 : .9 }));
-        if (hit) g.hit.appendChild(el('path', { d: arc(p, q, H), fill: 'none', stroke: 'var(--orange)', 'stroke-width': 2.2 * u }));
+        g.gt.appendChild(el('path', { d: arc(p, q, H), fill: 'none', stroke: 'var(--conn)', 'stroke-width': 1.2 * u, 'stroke-dasharray': `${2.4 * u} ${1.8 * u}`, opacity: hit ? .25 : .9 }));
+        if (hit) g.hit.appendChild(el('path', { d: arc(p, q, H), fill: 'none', stroke: 'var(--rule)', 'stroke-width': 2.2 * u }));
       }
     });
     let fp = 0;
@@ -238,8 +238,8 @@ const RES = {
   el('text', { class: 'lab', x: (sx(0) + sx(100)) / 2, y: H - 8, 'text-anchor': 'middle' }).textContent = 'Recall (%)';
   el('text', { class: 'lab', x: 14, y: (sy(0) + sy(100)) / 2, 'text-anchor': 'middle', transform: `rotate(-90 14 ${(sy(0) + sy(100)) / 2})` }).textContent = 'Precision (%)';
   const d = pts => 'M' + pts.map(([r, p]) => sx(r).toFixed(1) + ' ' + sy(p).toFixed(1)).join('L');
-  el('path', { class: 'cv', d: d(D.rule), stroke: '#5b6576', 'stroke-width': 1.3, 'stroke-dasharray': '6 3' });
-  el('text', { class: 'tick', x: sx(97), y: sy(D.rule[1][1]) - 7, 'text-anchor': 'end' }).textContent = 'Endpoint rule';
+  el('path', { class: 'cv', d: d(D.rule), stroke: '#7c5cf0', 'stroke-width': 1.6, 'stroke-dasharray': '6 3' });
+  el('text', { class: 'tick', x: sx(97), y: sy(D.rule[1][1]) - 7, 'text-anchor': 'end', fill: '#7c5cf0' }).textContent = 'Endpoint rule';
   const gRel = el('g', { style: 'display:none' }), gCur = el('g', {}), gDot = el('g', {});
   const M = D.methods.slice().reverse();
   M.forEach(m => {

@@ -118,7 +118,7 @@ h1{font-family:var(--disp);font-weight:700;font-size:clamp(40px,4.6vw,68px);line
 
 .compare{position:relative;height:min(64vw,640px);border-radius:10px;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 45%,var(--stageA),var(--stageB) 70%);overflow:hidden;user-select:none;touch-action:pan-y;cursor:ew-resize}
 .compare .layer{position:absolute;left:50%;top:50%;height:112%;width:auto;max-width:none;transform:translate(-50%,-50%);pointer-events:none;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%)}
-.compare .top{clip-path:inset(0 0 0 var(--pos))}
+
 .handle{position:absolute;top:0;bottom:0;left:var(--pos);width:1px;background:var(--handle)}
 .handle span{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;background:var(--knob);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px;box-shadow:0 6px 20px var(--shadow)}
 .tag{position:absolute;top:20px;padding:0}
@@ -434,3 +434,36 @@ h1{font-size:clamp(2.8rem,4.9vw,4.6rem);line-height:1;letter-spacing:-.035em;tex
 .authors a{white-space:nowrap}
 .hero-meta .authors{max-width:860px}
 @media (max-width:1000px){.aff .note{display:block;margin:4px 0 0}}
+
+/* one colour per meaning across the page (hero teaser, demo, scoring, charts):
+   orange = ground-truth connection, blue = predicted / learned, purple = endpoint rule, red = wrong */
+:root{--conn:#f0922e;--pred:#3b82f6;--rule:#7c5cf0;--tauf:rgba(124,92,240,.07);--taus:rgba(124,92,240,.6)}
+.hero,.sec.alt,.foot{--conn:#ffa94d;--rule:#b9a6ff;--tauf:rgba(185,166,255,.08);--taus:rgba(185,166,255,.6)}
+.lg.gt{border-top:2px dashed var(--conn)}.lg.hit{border-color:var(--rule)}
+.demo-slider b,.demo-read b{color:var(--rule)}
+.demo-slider input{accent-color:var(--rule)}
+.sw.rule,.fill.rule{background:var(--rule)}
+.sw.learned,.fill.learned{background:var(--pred)}
+#scoring [data-role=annotated] [stroke]:not([stroke=none]){stroke:var(--conn)}
+#scoring [data-role=annotated] [fill]:not([fill=none]){fill:var(--conn)}
+#scoring [data-role=lane] [stroke]:not([stroke=none]){stroke:#c9ced9}
+#scoring [data-role=lane] [fill]:not([fill=none]){fill:#c9ced9}
+.sl.ann{border-color:var(--conn)}
+/* hero compare: the clip follows the divider */
+.compare .layer-box{position:absolute;inset:0}
+.compare .layer-box.top{clip-path:inset(0 0 0 var(--pos))}
+.compare .top img{clip-path:none}
+/* section headlines: balanced lines, the italic phrase never splits */
+h1,h2,.h3big{text-wrap:balance}
+.em{white-space:nowrap}
+.sec-head{grid-template-columns:200px minmax(0,1fr) 300px}
+h2{font-size:clamp(2.4rem,4.4vw,4.4rem)}
+@media (max-width:1000px){.sec-head{grid-template-columns:1fr}.em{white-space:normal}}
+
+/* headings: label | headline, side text under the headline (our headlines are sentences, longer than the reference's) */
+.sec-head{grid-template-columns:200px minmax(0,1fr);column-gap:36px}
+.sec-head h2:last-child{grid-column:auto}
+.sec-head .lead{grid-column:2;margin-top:28px;font-size:18px;line-height:1.65;color:var(--ink2);max-width:760px}
+h2{font-size:clamp(2.4rem,4.6vw,4.4rem)}
+@media (max-width:1100px){.br-wide{display:none}}
+@media (max-width:1000px){.sec-head{grid-template-columns:1fr}.sec-head .lead{grid-column:auto;font-size:16px}}

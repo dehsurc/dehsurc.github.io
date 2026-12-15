@@ -14,7 +14,7 @@ sys.path.insert(0, __import__('os').path.dirname(__file__))
 from pptx2svg import Conv, P
 
 ROAD = '#4b4f58'
-ROLE = {'#2fd69a': 'annotated', '#3b82f6': 'predicted', '#676b72': 'range',
+ROLE = {'#2fd69a': 'annotated', '#3b82f6': 'predicted', '#676b72': 'range', '#f5a03a': 'lane',
         '#0e9f73': 'hit', '#d0313c': 'miss'}
 
 

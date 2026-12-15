@@ -50,8 +50,8 @@
   </div>
 
   <div class="compare" id="compare" style="--pos:50%">
-    <img class="layer base" src="assets/scene_olv2.webp" width="1500" height="1300" alt="OpenLane-V2: centerlines are drawn inside the intersection, so connected lanes touch." draggable="false">
-    <img class="layer top" src="assets/scene_olr.webp" width="1500" height="1300" alt="OLR: each entry lane links directly to the exit lanes it can reach." draggable="false">
+    <div class="layer-box base"><img class="layer" src="assets/scene_olv2.webp" width="1500" height="1300" alt="OpenLane-V2: centerlines are drawn inside the intersection, so connected lanes touch." draggable="false"></div>
+    <div class="layer-box top"><img class="layer" src="assets/scene_olr.webp" width="1500" height="1300" alt="OLR: each entry lane links directly to the exit lanes it can reach." draggable="false"></div>
     <div class="handle"><span>⇆</span></div>
     <div class="tag left"><b>OpenLane-V2</b><small>connected lanes touch</small></div>
     <div class="tag right"><b>OLR</b><small>entry lane → exits it can reach</small></div>
@@ -64,7 +64,7 @@
 <section class="sec" id="shortcut">
   <div class="sec-head">
     <p class="num">01 — The shortcut</p>
-    <h2>Connected lanes always touch. So <span class="em">an endpoint rule</span> finds them.</h2>
+    <h2>Connected lanes always touch.<br class="br-wide"> So <span class="em">an endpoint rule</span> finds them.</h2>
     <p class="lead">OpenLane-V2 annotates a connection when the end of one lane contacts the start of the other. Once lanes are detected, a simple <b>endpoint rule</b>, which links two lanes when the end of one lies within 3&nbsp;m of the start of the other, performs on par with the learned topology heads of existing models on the connections at intersections.</p>
   </div>
 
@@ -190,7 +190,7 @@
 <section class="sec" id="method">
   <div class="sec-head">
     <p class="num">03 — Method</p>
-    <h2>TopoReach. Designed around what <span class="em">reachability</span> demands.</h2>
+    <h2>TopoReach. Designed around<br class="br-wide"> what <span class="em">reachability</span> demands.</h2>
   </div>
   <figure class="fig light wide">
     <img src="assets/architecture.webp" width="2400" height="857" loading="lazy" decoding="async" alt="Overview of TopoReach.">
@@ -223,7 +223,7 @@
 <section class="sec alt" id="results">
   <div class="sec-head">
     <p class="num">04 — Results</p>
-    <h2>State of the art on OLR. <span class="em">On both subsets.</span></h2>
+    <h2>State of the art on OLR.<br class="br-wide"> <span class="em">On both subsets.</span></h2>
   </div>
 
   <div class="tiles">
@@ -270,7 +270,7 @@
 <section class="sec" id="qual">
   <div class="sec-head">
     <p class="num">05 — Qualitative results</p>
-    <h2>Similar lanes. <span class="em">Different connections.</span></h2>
+    <h2>Similar lanes.<br class="br-wide"> <span class="em">Different connections.</span></h2>
     <p class="lead">Prior methods miss many connections (orange) and link some lanes to unreachable exits (red). TopoReach keeps nearly all connections correct, even at a more complex intersection.</p>
   </div>
   <figure class="fig light wide">
