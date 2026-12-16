@@ -34,6 +34,7 @@ const NOTES = {
       s.textContent = v.toFixed(1) + '%';
     });
     document.getElementById('chartNote').innerHTML = NOTES[ds];
+    const cm = document.getElementById('chartMetric'); if (cm) cm.innerHTML = ds === 'OLR' ? 'RTOP<sub>ll</sub>' : 'TOP<sub>ll</sub>';
   };
   document.querySelectorAll('#dsSeg button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('#dsSeg button').forEach(x => x.classList.toggle('on', x === b));
@@ -43,7 +44,7 @@ const NOTES = {
 })();
 
 // ---------- 04: main table ----------
-// [method, venue, OLS, DET_l, DET_t, TOP_ll, TOP_lt] ; marks: 'b' best, 'u' second.
+// [method, venue, ROLS (OLS on OpenLane-V2), DET_l, DET_t, RTOP_ll (TOP_ll on OpenLane-V2), TOP_lt] ; marks: 'b' best, 'u' second.
 const RES = {
   A: [['TopoNet', "arXiv'23", 39.7, 31.1, 44.9, 11.3, 24.4],
       ['TopoMLP', "ICLR'24", 44.2, 29.8, 51.2, 19.7, 26.4],
@@ -70,21 +71,23 @@ const RES = {
       ['TopoReach (Ours)', '—', 50.9, 32.4, 53.6, 32.3, 36.9]],
 };
 const RES_NOTE = {
-  A: 'OLR subset_A val. Best in bold, second underlined. Shaded: TOP<sub>ll</sub>, the metric OLR redefines',
-  B: 'OLR subset_B val. Best in bold, second underlined. Shaded: TOP<sub>ll</sub>, the metric OLR redefines',
+  A: 'OLR subset_A val. Best in bold, second underlined. Shaded: RTOP<sub>ll</sub>, the metric OLR redefines',
+  B: 'OLR subset_B val. Best in bold, second underlined. Shaded: RTOP<sub>ll</sub>, the metric OLR redefines',
   V: 'OpenLane-V2 subset_A val, where connections are defined by proximity. Best in bold, second underlined. <sup>†</sup>Numbers from their papers',
 };
 (() => {
   const t = document.getElementById('resTable');
   if (!t) return;
-  const head = '<tr><th>Method</th><th>Venue</th><th>OLS</th><th>DET<sub>l</sub></th><th>DET<sub>t</sub></th><th class="g">TOP<sub>ll</sub></th><th>TOP<sub>lt</sub></th></tr>';
+  // OLR reports ROLS and RTOP_ll; OpenLane-V2 reports OLS and TOP_ll
+  const head = '<tr><th>Method</th><th>Venue</th><th>ROLS</th><th>DET<sub>l</sub></th><th>DET<sub>t</sub></th><th class="g">RTOP<sub>ll</sub></th><th>TOP<sub>lt</sub></th></tr>';
+  const headV = '<tr><th>Method</th><th>Venue</th><th>OLS</th><th>DET<sub>l</sub></th><th>DET<sub>t</sub></th><th>TOP<sub>ll</sub></th><th>TOP<sub>lt</sub></th></tr>';
   const draw = s => {
     const rows = RES[s];
     const rank = c => [...new Set(rows.map(r => r[c]))].sort((a, b) => b - a);
     const ranks = [2, 3, 4, 5, 6].map(rank);
     const note = document.getElementById('resNote');
     if (note) note.innerHTML = RES_NOTE[s];
-    t.innerHTML = (s === 'V' ? head.replace(' class="g"', '') : head) + rows.map((r, ri) => `<tr class="${ri === rows.length - 1 ? 'ours' : ''}">` +
+    t.innerHTML = (s === 'V' ? headV : head) + rows.map((r, ri) => `<tr class="${ri === rows.length - 1 ? 'ours' : ''}">` +
       r.map((v, c) => {
         if (c < 2) return `<td>${v}</td>`;
         const rk = ranks[c - 2];
@@ -193,34 +196,22 @@ const RES_NOTE = {
     olv2: { a: [['DET<sub>l</sub>', 'FP', 'fp'], ['TOP<sub>ll</sub>', 'missed', 'fp']], b: [['DET<sub>l</sub>', 'FP', 'fp'], ['TOP<sub>ll</sub>', 'missed', 'fp']] },
     olr:  { a: [['RTOP<sub>ll</sub>', 'TP', 'tp']], b: [['RTOP<sub>ll</sub>', 'FP', 'fp']] },
   };
-  const stages = ['olv2', 'olr'].map(row => {
-    const svg = document.getElementById(row === 'olv2' ? 'scoreOlv2' : 'scoreOlr');
-    svg.innerHTML = tpl.innerHTML;
-    svg.querySelectorAll('[data-q]').forEach(g => { if (!g.dataset.q.endsWith(row)) g.remove(); });
-    return { row, svg, cur: null };
+  // 2x2: rows OpenLane-V2 / OLR, columns (a) correct exit / (b) wrong exit, all shown at once
+  document.querySelectorAll('#scoring .score-row').forEach(rowEl => {
+    const row = rowEl.dataset.row;
+    rowEl.querySelectorAll('.score-cell').forEach(cell => {
+      const svg = cell.querySelector('svg'), x = svg.dataset.q;
+      svg.innerHTML = tpl.innerHTML;
+      svg.querySelectorAll('[data-q]').forEach(g => { if (!g.dataset.q.endsWith(row)) g.remove(); });
+      svg.setAttribute('viewBox', D.quads[x + row].join(' '));
+      cell.querySelector('.verdict').innerHTML = VERDICT[row][x].map(([m, v, c]) => `<span>${m}<b class="${c}">${v}</b></span>`).join('');
+    });
+    rowEl.querySelectorAll('.score-legend span').forEach(sp => {
+      const stages = rowEl.querySelectorAll('.score-stage');
+      sp.addEventListener('mouseenter', () => stages.forEach(st => { st.classList.add('focus'); st.querySelectorAll(`[data-role="${sp.dataset.role}"]`).forEach(g => g.classList.add('on')); }));
+      sp.addEventListener('mouseleave', () => stages.forEach(st => { st.classList.remove('focus'); st.querySelectorAll('.on').forEach(g => g.classList.remove('on')); }));
+    });
   });
-  const box = q => { const [x, y, w, h] = D.quads[q]; return [x, y, w, h]; };
-  // Switching exits cross-fades the panel (panning would sweep across the gap between panels).
-  const pan = (s, to, ms) => {
-    if (!ms || !s.cur) { s.svg.setAttribute('viewBox', to.join(' ')); s.cur = to; return; }
-    s.svg.style.opacity = 0;
-    setTimeout(() => { s.svg.setAttribute('viewBox', to.join(' ')); s.cur = to; s.svg.style.opacity = 1; }, ms / 2);
-  };
-  const show = (x, ms) => stages.forEach(s => {
-    pan(s, box(x + s.row), ms);
-    document.getElementById(s.row === 'olv2' ? 'verdOlv2' : 'verdOlr').innerHTML =
-      VERDICT[s.row][x].map(([m, v, c]) => `<span>${m}<b class="${c}">${v}</b></span>`).join('');
-  });
-  document.querySelectorAll('#scoreExit button').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('#scoreExit button').forEach(o => o.classList.toggle('on', o === b));
-    show(b.dataset.x, 300);
-  }));
-  document.querySelectorAll('.score-legend span').forEach(sp => {
-    const stage = sp.closest('.score-col').querySelector('.score-stage');
-    sp.addEventListener('mouseenter', () => { stage.classList.add('focus'); stage.querySelectorAll(`[data-role="${sp.dataset.role}"]`).forEach(g => g.classList.add('on')); });
-    sp.addEventListener('mouseleave', () => { stage.classList.remove('focus'); stage.querySelectorAll('.on').forEach(g => g.classList.remove('on')); });
-  });
-  show('a', 0);
 })();
 
 // PR curves of connections across an intersection with ground-truth lanes (assets/pr_curves.js).
@@ -266,7 +257,10 @@ const RES_NOTE = {
     plot.classList.toggle('hl', !!m);
     D.methods.forEach(o => { const on = o === m; o.cv.classList.toggle('on', on); o.dt.classList.toggle('on', on); if (o.rel) o.rel.classList.toggle('on', on); });
   };
-  document.getElementById('prRel').addEventListener('change', e => gRel.style.display = e.target.checked ? '' : 'none');
+  document.querySelectorAll('#prMode button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#prMode button').forEach(x => x.classList.toggle('on', x === b));
+    gRel.style.display = b.dataset.rel === '1' ? '' : 'none';
+  }));
   // precision of each curve at a given recall (curves run from high to low precision as recall grows)
   const at = (pts, r) => {
     let best = null;
@@ -296,7 +290,7 @@ const RES_NOTE = {
 (() => {
   const box = document.getElementById('ablRows');
   if (!box) return;
-  // [label, OLS, DET_l, DET_t, TOP_ll, TOP_lt] from the paper's ablation table (OLR subset_A val)
+  // [label, ROLS, DET_l, DET_t, RTOP_ll, TOP_lt] from the paper's ablation table (OLR subset_A val)
   const ROWS = [['Base detector', 43.5, 29.9, 53.7, 12.7, 30.1],
                 ['+ End-Aware Point Refinement', 45.0, 33.2, 53.4, 13.9, 31.7],
                 ['+ Relative-Pose Pair Head', 49.0, 32.9, 53.8, 28.0, 32.0],

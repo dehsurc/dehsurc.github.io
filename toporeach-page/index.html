@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Gelasio:ital,wght@1,400&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1217f">
+<link rel="stylesheet" href="style.css?v=1217g">
 </head>
 <body>
 
@@ -108,7 +108,7 @@
     <div class="bars" id="bars"></div>
     <div class="panel-foot">
       <p id="chartNote">On OpenLane-V2 the rule reaches 92.8–96.5% of the upper bound.</p>
-      <p class="small">TOP<sub>ll</sub> on connections at intersections, normalized by the upper bound (ground-truth connections on each method's detected lanes).</p>
+      <p class="small"><span id="chartMetric">TOP<sub>ll</sub></span> on connections at intersections, normalized by the upper bound (ground-truth connections on each method's detected lanes).</p>
     </div>
   </div>
 </section>
@@ -142,28 +142,28 @@
   <div class="panel score" id="scoring">
     <div class="score-top">
       <p class="score-kicker">How a connection across an intersection is scored</p>
-      <div class="seg" id="scoreExit"><button class="on" data-x="a">(a) Correct exit</button><button data-x="b">(b) Wrong exit</button></div>
     </div>
-    <div class="score-grid">
-      <figure class="score-col">
-        <figcaption>OpenLane-V2</figcaption>
-        <div class="score-stage"><svg id="scoreOlv2" role="img" aria-label="OpenLane-V2 scoring"></svg></div>
-        <div class="verdict" id="verdOlv2"></div>
+    <div class="score-2x2">
+      <span></span><p class="score-ch">(a) Correct exit</p><p class="score-ch">(b) Wrong exit</p>
+      <div class="score-row" data-row="olv2">
+        <p class="score-rh">OpenLane-V2</p>
+        <figure class="score-cell"><div class="score-stage"><svg data-q="a" role="img" aria-label="OpenLane-V2 scoring, correct exit"></svg></div><div class="verdict"></div></figure>
+        <figure class="score-cell"><div class="score-stage"><svg data-q="b" role="img" aria-label="OpenLane-V2 scoring, wrong exit"></svg></div><div class="verdict"></div></figure>
         <div class="score-legend">
           <span data-role="annotated"><i class="sl ann"></i>annotated</span>
           <span data-role="predicted"><i class="sl pred"></i>predicted</span>
           <span data-role="range"><i class="sl range"></i>DET<sub>l</sub> match range</span>
         </div>
-      </figure>
-      <figure class="score-col">
-        <figcaption>OLR</figcaption>
-        <div class="score-stage"><svg id="scoreOlr" role="img" aria-label="OLR scoring"></svg></div>
-        <div class="verdict" id="verdOlr"></div>
+      </div>
+      <div class="score-row" data-row="olr">
+        <p class="score-rh">OLR</p>
+        <figure class="score-cell"><div class="score-stage"><svg data-q="a" role="img" aria-label="OLR scoring, correct exit"></svg></div><div class="verdict"></div></figure>
+        <figure class="score-cell"><div class="score-stage"><svg data-q="b" role="img" aria-label="OLR scoring, wrong exit"></svg></div><div class="verdict"></div></figure>
         <div class="score-legend">
           <span data-role="annotated"><i class="sl ann dash"></i>annotated link</span>
           <span data-role="predicted"><i class="sl pred dash"></i>predicted link</span>
         </div>
-      </figure>
+      </div>
     </div>
     <p class="figcap">OpenLane-V2 scores a correct exit with an inaccurate centerline (a) the same as a wrong exit (b). OLR scores the link itself, crediting (a) and penalizing (b).</p>
   </div>
@@ -207,13 +207,13 @@
       <p class="step">02</p>
       <h3>Relative-Pose Pair Head</h3>
       <p>Scores each candidate connection from the features and relative pose of its two lanes, trained to choose among competing exits.</p>
-      <p class="gain"><b>+14.1</b> TOP<sub>ll</sub></p>
+      <p class="gain"><b>+14.1</b> RTOP<sub>ll</sub></p>
     </article>
     <article class="card" data-abl="3">
       <p class="step">03</p>
       <h3>Topology-Preserving Assignment</h3>
       <p>Keeps the lanes that carry connections matched, since a connection is scored only between matched lanes.</p>
-      <p class="gain"><b>+4.6</b> TOP<sub>ll</sub></p>
+      <p class="gain"><b>+4.6</b> RTOP<sub>ll</sub></p>
     </article>
     <article class="card" data-abl="4">
       <p class="step">04</p>
@@ -227,15 +227,15 @@
     <div class="panel-top">
       <p class="demo-kicker">What each module adds</p>
       <div class="seg" id="ablSeg">
-        <button class="on" data-m="3">TOP<sub>ll</sub></button>
-        <button data-m="0">OLS</button>
+        <button class="on" data-m="3">RTOP<sub>ll</sub></button>
+        <button data-m="0">ROLS</button>
         <button data-m="1">DET<sub>l</sub></button>
         <button data-m="2">DET<sub>t</sub></button>
         <button data-m="4">TOP<sub>lt</sub></button>
       </div>
     </div>
     <div class="abl-rows" id="ablRows"></div>
-    <p class="abl-cap">Cumulative ablation on OLR subset_A val. Each row adds one component to the row above. The base detector shares our detector but uses the lane–lane head of TopoNet.</p>
+    <p class="abl-cap">Cumulative ablation on OLR subset_A val. Each row adds one component to the row above. Shown first is RTOP<sub>ll</sub>, the lane–lane topology metric that OLR redefines. The base detector shares our detector but uses the lane–lane head of TopoNet.</p>
   </div>
 </section>
 
@@ -247,10 +247,10 @@
   </div>
 
   <div class="tiles">
-    <div class="tile hero-tile"><p class="small">OLS, subset_A</p><b>51.4</b><span><em>+4.2</em> over the strongest baseline</span></div>
-    <div class="tile"><p class="small">TOP<sub>ll</sub>, subset_A</p><b>32.7</b><span><em>+5.9</em> lane–lane topology</span></div>
-    <div class="tile"><p class="small">OLS, subset_B</p><b>51.4</b><span><em>+3.9</em> over the strongest baseline</span></div>
-    <div class="tile"><p class="small">TOP<sub>ll</sub>, subset_B</p><b>32.0</b><span><em>+7.7</em> lane–lane topology</span></div>
+    <div class="tile hero-tile"><p class="small">ROLS, subset_A</p><b>51.4</b><span><em>+4.2</em> over the strongest baseline</span></div>
+    <div class="tile"><p class="small">RTOP<sub>ll</sub>, subset_A</p><b>32.7</b><span><em>+5.9</em> lane–lane topology</span></div>
+    <div class="tile"><p class="small">ROLS, subset_B</p><b>51.4</b><span><em>+3.9</em> over the strongest baseline</span></div>
+    <div class="tile"><p class="small">RTOP<sub>ll</sub>, subset_B</p><b>32.0</b><span><em>+7.7</em> lane–lane topology</span></div>
   </div>
 
   <div class="panel">
@@ -260,7 +260,7 @@
         <button data-sub="B">subset_B</button>
         <button data-sub="V">OpenLane-V2</button>
       </div>
-      <p class="small" id="resNote">Best in bold, second underlined. Shaded: TOP<sub>ll</sub>, the metric OLR redefines</p>
+      <p class="small" id="resNote">Best in bold, second underlined. Shaded: RTOP<sub>ll</sub>, the metric OLR redefines</p>
     </div>
     <div class="tablewrap"><table class="res" id="resTable"></table></div>
   </div>
@@ -279,8 +279,9 @@
     <div class="panel prc" id="prChart">
       <div class="prc-plot"><svg id="prSvg" viewBox="0 0 520 440" role="img" aria-label="Precision–recall curves of connections across an intersection with ground-truth lanes"></svg><div class="prc-tip" id="prTip"></div></div>
       <div class="prc-side">
+        <div class="prc-mode"><div class="seg" id="prMode"><button class="on" data-rel="0">Learned scores</button><button data-rel="1">As released</button></div><p>As released, TopoLogic, TopoFG and TopoPoint add a distance term, so any two lanes that share an endpoint look connected. Switch to compare (dashed).</p></div>
         <table class="prc-leg" id="prLeg"><thead><tr><th></th><th></th><th>AP</th><th>AP<sub>&gt;0.5</sub></th></tr></thead><tbody></tbody></table>
-        <label class="prc-rel"><input type="checkbox" id="prRel"> Show TopoLogic, TopoFG and TopoPoint as released (with the distance term)</label>
+        
       </div>
       <p class="prc-cap">OLR <i>subset_A</i> val. Solid: learned scores; dashed: TopoLogic, TopoFG, and TopoPoint as released, whose distance term makes any two lanes sharing an endpoint look connected. AP: area under each solid curve; AP<sub>&gt;0.5</sub>: its part left of the dot.</p>
     </div>
@@ -351,13 +352,13 @@
   <div class="foot-links"><a href="https://arxiv.org/abs/2611.41044" target="_blank" rel="noopener">arXiv</a><a href="#top">Back to top</a></div>
 </footer>
 
-<script src="assets/qual/index.js?v=1217f"></script>
-<script src="assets/rule_demo.js?v=1217f"></script>
-<script src="assets/olr_scoring.js?v=1217f"></script>
-<script src="assets/pr_curves.js?v=1217f"></script>
-<script src="main.js?v=1217f"></script>
+<script src="assets/qual/index.js?v=1217g"></script>
+<script src="assets/rule_demo.js?v=1217g"></script>
+<script src="assets/olr_scoring.js?v=1217g"></script>
+<script src="assets/pr_curves.js?v=1217g"></script>
+<script src="main.js?v=1217g"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="assets/hero3d.js?v=1217f"></script>
-<script src="assets/title_fx.js?v=1217f"></script>
+<script src="assets/hero3d.js?v=1217g"></script>
+<script src="assets/title_fx.js?v=1217g"></script>
 </body>
 </html>

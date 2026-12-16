@@ -700,3 +700,24 @@ button.qv-l:not(.on){opacity:.4;text-decoration:line-through}
 .tch.dim{color:rgba(255,255,255,.24)}
 .tch.hot{color:#ffd2a8;text-shadow:0 0 18px rgba(248,152,64,.95)}
 .tfx-ov{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:-1}
+
+/* 01 bars: quieter pair; endpoint rule keeps the purple of the 3 m range */
+.sw.learned,.fill.learned{background:#7a8596}
+.sw.rule,.fill.rule{background:#7d6bc4}
+.chart-panel .track{background:#e6e8ec}
+/* 02 scoring: 2x2, rows OpenLane-V2 / OLR, columns (a) / (b) */
+.score-2x2{display:grid;grid-template-columns:118px 1fr 1fr;gap:10px 22px;align-items:start}
+.score-ch{font-family:var(--disp);font-weight:600;font-size:16px;color:var(--ink2);margin:0}
+.score-row{display:contents}
+.score-rh{font-family:var(--disp);font-weight:700;font-size:16px;color:var(--ink);margin:0;padding-top:8px}
+.score-cell{margin:0;min-width:0}
+.score-cell .verdict{margin-top:10px;font-size:16px;min-height:24px}
+.score-row .score-legend{grid-column:2 / 4;margin:0 0 18px}
+@media (max-width:800px){.score-2x2{grid-template-columns:1fr 1fr;gap:8px 12px}.score-2x2>span{display:none}.score-rh{grid-column:1 / 3;padding-top:10px}.score-row .score-legend{grid-column:1 / 3}.score-cell .verdict{font-size:14px;gap:10px}}
+/* 04 PR: released curves switch, up top */
+.prc-mode{margin-bottom:14px}
+.prc-mode .seg{margin-bottom:8px}
+.prc-mode p{font-size:13px;line-height:1.5;color:#5b6576;margin:0}
+.prc-mode .seg{background:#eceef2;border-color:#d8dce3}
+.prc-mode .seg button{color:#5b6576}
+.prc-mode .seg button.on{background:#fff;color:#181d25;box-shadow:0 1px 2px rgba(20,25,35,.15)}
