@@ -382,13 +382,8 @@ const RES_NOTE = {
     const max = Math.max(...vals) * 1.12;
     const deltas = vals.map((v, i) => i ? v - vals[i - 1] : 0);
     box.innerHTML = ROWS.map((r, i) => {
-      const d = deltas[i], v = vals[i], pv = i ? vals[i - 1] : v;
-      const w = x => (x / max * 100).toFixed(2) + '%';
-      // grey = score before this module, blue = what this module adds, hatched = what it gives back
-      const base = Math.min(v, pv), gain = Math.max(0, v - pv), loss = Math.max(0, pv - v);
-      const bars = `<span class="abl-f" style="width:${w(base)}"></span>` +
-        (gain ? `<span class="abl-g" style="width:${w(gain)}"></span>` : '') +
-        (loss ? `<span class="abl-x" style="width:${w(loss)}"></span>` : '');
+      const d = deltas[i], v = vals[i];
+      const bars = `<span class="abl-f" style="width:${(v / max * 100).toFixed(2)}%"></span>`;
       const ds = i ? `<span class="abl-d${d > 0.05 ? ' up' : d < -0.05 ? ' dn' : ''}">${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}</span>` : '<span class="abl-d"></span>';
       return `<div class="abl-row${i === hot ? ' hot' : ''}" data-i="${i}">
         <span class="abl-l">${r[0]}</span>

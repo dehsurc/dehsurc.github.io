@@ -501,7 +501,7 @@ h2{font-size:clamp(2.4rem,4.6vw,4.4rem)}
 .abl-l{font-size:14.5px;color:var(--ink2)}
 .abl-t{height:22px;background:var(--track);border-radius:4px;overflow:hidden;display:flex}
 .abl-f,.abl-g,.abl-x{display:block;height:100%;flex:none;transition:width .45s ease}
-.abl-f{background:var(--hover)}
+.abl-f{background:var(--acc)}
 .abl-g{background:var(--acc)}
 .abl-x{background:repeating-linear-gradient(135deg,var(--hover) 0 3px,transparent 3px 6px)}
 .abl-d.dn{color:var(--mute)}
