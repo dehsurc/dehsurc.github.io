@@ -167,8 +167,9 @@
   }
   // OLv2 link where two lanes touch: a small raised loop from the shared endpoint back down onto it, as in the teaser
   const hop = (p, dIn, dOut) => {
-    const a = V(p.x - dIn.x * 2.0, p.y - dIn.y * 2.0, 0.3), b = V(p.x + dOut.x * 2.2, p.y + dOut.y * 2.2, 0.3);
-    return new T.CubicBezierCurve3(a, V(a.x, a.y, 3.2), V(b.x, b.y, 3.2), b);
+    // leaves the shared endpoint and lands back on it: start and end are the endpoint itself
+    const a = V(p.x - dIn.x * 0.25, p.y - dIn.y * 0.25, 0.35), b = V(p.x + dOut.x * 0.25, p.y + dOut.y * 0.25, 0.35);
+    return new T.CubicBezierCurve3(a, V(p.x - dIn.x * 2.2, p.y - dIn.y * 2.2, 4.2), V(p.x + dOut.x * 2.2, p.y + dOut.y * 2.2, 4.2), b);
   };
   const dirOf = (from, to) => { const v = to.clone().sub(from); v.z = 0; return v.normalize(); };
   const aimTips = () => {

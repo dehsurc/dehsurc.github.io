@@ -1,10 +1,10 @@
 // Title effect on "Lane Topology Reasoning": each word is a lane, the space after it is the link.
 // The spaces open a little, light runs through each word, an orange link hops each space from the
 // blue endpoint (end of a word) to the green one (start of the next), then everything clears and the
-// spaces close. Plays once on load and again when the pointer moves onto the three words.
+// spaces close. Repeats while the title is on screen.
 (() => {
   const fx = document.getElementById('titleFx');
-  if (!fx || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!fx) return;
   const h1 = fx.closest('h1'), NS = 'http://www.w3.org/2000/svg';
   const COL = { link: '#f89840', ring: '#ffb070', entry: '#58a0f8', exit: '#2ad098', band: '#2c3544' };
   const mk = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
@@ -84,7 +84,10 @@
     fx.classList.add('open');                 // spaces open first, then the words are measured
     later(720, () => { if (oneLine()) run(true); else { fx.classList.add('snap'); fx.classList.remove('open'); void fx.offsetWidth; fx.classList.remove('snap'); run(false); } });
   }
-  fx.addEventListener('pointerenter', play);
+  // repeat while the title is on screen
+  let seen = true;
+  new IntersectionObserver(es => { seen = es[0].isIntersecting; }).observe(h1);
+  setInterval(() => { if (seen && !document.hidden) play(); }, 6500);
   const start = () => setTimeout(play, 500);
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => document.readyState === 'complete' ? start() : addEventListener('load', start, { once: true }));
 })();
