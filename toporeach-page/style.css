@@ -688,7 +688,7 @@ button.qv-l:not(.on){opacity:.4;text-decoration:line-through}
 .hscene-art canvas{display:block;width:100%;height:100%;cursor:grab}
 .h3d-hint{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);margin:0;font-size:13px;color:var(--ink2);background:rgba(32,38,49,.78);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 15px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
 .h3d-hint span{color:#fff;font-weight:700}
-.hscene.turned .h3d-hint{opacity:0}
+.hscene.picked .h3d-hint{opacity:0}
 @media (max-width:600px){.h3d-hint{font-size:11.5px;padding:5px 11px}}
 
 /* title effect: each word is a lane, the space after it is the link (assets/title_fx.js) */

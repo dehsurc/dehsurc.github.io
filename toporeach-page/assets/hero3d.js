@@ -1,6 +1,6 @@
 // Hero: a 3D intersection built in the page (three.js), so every lane, centerline and link is its own object.
 // Stages: 0 OpenLane-V2 (centerlines inside the intersection), 1 centerlines removed, 2 OLR reachability links.
-// Drag the scene to turn the camera.
+// Click an incoming lane to see the lanes it connects to.
 (() => {
   const root = document.getElementById('heroScene'), host = root && root.querySelector('.hscene-art');
   if (!root || !host || !window.THREE) return;
@@ -130,11 +130,13 @@
     const c = new T.CubicBezierCurve3(V(p0[0], p0[1], 0), V(p0[0] + d0[0] * L, p0[1] + d0[1] * L, lift), V(p3[0] - d3[0] * L, p3[1] - d3[1] * L, lift), V(p3[0], p3[1], 0));
     return c;
   };
-  // faint centerline of every lane (incoming and outgoing)
+  // faint centerline of every lane (incoming and outgoing), with an invisible hit strip on incoming lanes for clicks
+  const hits = [];
   const faint = new T.Group(); add(faint);
   for (const ln of lanes) {
     const st = [ln.end[0] - ln.dir[0] * (FAR - 12), ln.end[1] - ln.dir[1] * (FAR - 12)];
     const r = ribbon(line(st, ln.end), 0.22, C.lane, 0.04, 0.32); faint.add(r);
+    const h = ribbon(line(st, ln.end), LW * 0.92, 0xffffff, 0.05, 0); h.userData.lane = ln; h.material.visible = false; world.add(h); hits.push(h);
   }
   for (const s of ['N', 'S', 'E', 'W']) for (let i = 0; i < nOut(s); i++) {
     const p = outStart(s, i), d = outDir(s);
@@ -152,7 +154,7 @@
   };
   // dashed orange link along a curve, ending in a flat arrowhead that always faces the camera
   const TIP = (() => { const sh = new T.Shape(), a = 1.0; sh.moveTo(0, 0); sh.lineTo(-a * 0.75, -a * 1.7); sh.lineTo(0, -a * 1.25); sh.lineTo(a * 0.75, -a * 1.7); sh.closePath(); return new T.ShapeGeometry(sh); })();
-  function link(curve, N, o, back) {
+  function link(curve, N, o, back, tipScale = 1) {
     const g = new T.Group(), dashes = new T.Group(); g.add(dashes);
     for (let k = 0; k < N; k++) {
       const u0 = k / N, u1 = Math.min(0.94, (k + 0.58) / N); if (u1 <= u0) break;
@@ -161,15 +163,17 @@
       d.userData.u = u1; dashes.add(d);
     }
     const tip = new T.Mesh(TIP, flat(C.link, { opacity: 1, depthTest: false, depthWrite: false, side: T.DoubleSide }));
-    tip.renderOrder = 10; tip.position.copy(curve.getPointAt(1)); g.add(tip);
+    tip.renderOrder = 10; tip.scale.setScalar(tipScale); tip.position.copy(curve.getPointAt(1)); g.add(tip);
     o.tips.push({ m: tip, curve, back });
     return { g: dashes, tip, all: g };
   }
   // OLv2 link where two lanes touch: a small raised loop from the shared endpoint back down onto it, as in the teaser
-  const hop = (p, dIn, dOut) => {
+  // lat > 0 leans the loop to the left of travel, lat < 0 to the right, so two loops on one endpoint fan apart
+  const hop = (p, dIn, dOut, lat = 0) => {
     // leaves the shared endpoint and lands back on it: start and end are the endpoint itself
-    const a = V(p.x - dIn.x * 0.25, p.y - dIn.y * 0.25, 0.35), b = V(p.x + dOut.x * 0.25, p.y + dOut.y * 0.25, 0.35);
-    return new T.CubicBezierCurve3(a, V(p.x - dIn.x * 2.2, p.y - dIn.y * 2.2, 4.2), V(p.x + dOut.x * 2.2, p.y + dOut.y * 2.2, 4.2), b);
+    const nx = -dIn.y * lat, ny = dIn.x * lat;
+    const a = V(p.x - dIn.x * 0.25, p.y - dIn.y * 0.25, 0.35), b = V(p.x + dOut.x * 0.25 + nx * 0.3, p.y + dOut.y * 0.25 + ny * 0.3, 0.35);
+    return new T.CubicBezierCurve3(a, V(p.x - dIn.x * 3.0 + nx, p.y - dIn.y * 3.0 + ny, 5.6), V(p.x + dOut.x * 3.0 + nx * 1.4, p.y + dOut.y * 3.0 + ny * 1.4, 5.6), b);
   };
   const dirOf = (from, to) => { const v = to.clone().sub(from); v.z = 0; return v.normalize(); };
   const aimTips = () => {
@@ -189,7 +193,11 @@
     const st = [ln.end[0] - ln.dir[0] * (FAR - 12), ln.end[1] - ln.dir[1] * (FAR - 12)];
     o.keep.add(ribbon(line(st, ln.end), 0.75, C.entry, 0.1));
     o.keep.add(disc(ln.end, C.entry));
-    for (const [s, i] of ln.conn) {
+    // entry loops: the one towards the leftmost exit leans left, the next one right
+    const turn = ([s, i]) => { const q = outStart(s, i); return ln.dir[0] * (q[1] - ln.end[1]) - ln.dir[1] * (q[0] - ln.end[0]); };
+    const order = ln.conn.map(turn).map((v, k, a) => a.filter(u => u > v).length);
+    for (const [ci, [s, i]] of ln.conn.entries()) {
+      const lat = ln.conn.length > 1 ? (((ln.conn.length - 1) / 2) - order[ci]) * 3.6 : 0;
       const p = outStart(s, i), d = outDir(s), q = [p[0] + d[0] * 22, p[1] + d[1] * 22];
       o.keep.add(ribbon(line(p, q), 0.75, C.exit, 0.1));
       o.keep.add(arrowHead(V(q[0], q[1]), d, 1.6, C.exit, 0.11));
@@ -201,8 +209,8 @@
       o.v.add(ribbon(pts, 0.55, C.pink, 0.08));
       // OLv2: the endpoint rule links entry lane -> centerline -> exit lane where they touch
       const c0 = c.getPointAt(0), c1 = c.getPointAt(1);
-      o.v.add(link(hop(c0, V(ln.dir[0], ln.dir[1]), dirOf(c0, c.getPointAt(0.12))), 9, o, 0.6).all);   // entry lane end -> centerline start
-      o.v.add(link(hop(c1, dirOf(c.getPointAt(0.88), c1), V(d[0], d[1])), 9, o, 0.6).all);              // centerline end -> exit lane start
+      o.v.add(link(hop(c0, V(ln.dir[0], ln.dir[1]), dirOf(c0, c.getPointAt(0.12)), lat), 13, o, 0.7, 0.7).all);   // entry lane end -> centerline start
+      o.v.add(link(hop(c1, dirOf(c.getPointAt(0.88), c1), V(d[0], d[1])), 13, o, 0.7, 0.7).all);              // centerline end -> exit lane start
       // OLR: a raised link from the entry lane straight to the exit
       // a plain arc over the straight line between the two endpoints, as in the teaser
       const span = Math.hypot(p[0] - ln.end[0], p[1] - ln.end[1]), H = Math.min(8, 0.32 * span);
@@ -268,25 +276,43 @@
     if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); go(Math.max(0, stage - 1), true); steps[stage].focus(); }
   });
 
-  // ---------- camera: drag to turn ----------
-  let az = 0.42, el = 0.74, taz = az, tel = el, dist = 74, drag = null, moved = 0;
-  const target = V(-3, 3, 0);
+  // ---------- fixed camera; click an incoming lane to make it the featured lane ----------
+  const az = 0.42, el = 0.74, dist = 74, target = V(-3, 3, 0);
   const place = () => {
     const ce = Math.cos(el);
     cam.position.set(target.x + dist * ce * Math.sin(az), target.y - dist * ce * Math.cos(az), dist * Math.sin(el));
     cam.up.set(0, 0, 1); cam.lookAt(target);
   };
-  const el_ = renderer.domElement;
-  el_.style.touchAction = 'pan-y'; el_.style.cursor = 'grab';
-  el_.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, az: taz, el: tel }; moved = 0; el_.setPointerCapture(e.pointerId); });
-  el_.addEventListener('pointermove', e => {
-    if (!drag) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved = Math.max(moved, Math.hypot(dx, dy));
-    taz = clamp(drag.az - dx * 0.006, -0.3, 1.15); tel = clamp(drag.el + dy * 0.004, 0.42, 1.1);
-    el_.style.cursor = 'grabbing';
-    root.classList.add('turned');
+  place();
+  const el_ = renderer.domElement, ray = new T.Raycaster(), ndc = new T.Vector2();
+  el_.style.touchAction = 'pan-y';
+  const pick = e => {
+    const r = el_.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, cam);
+    hits.forEach(x => { x.material.visible = true; });
+    const h = ray.intersectObjects(hits, false)[0];
+    hits.forEach(x => { x.material.visible = false; });
+    return h ? h.object.userData.lane : null;
+  };
+  // the lane under the pointer gets a soft white band so it reads as clickable
+  let hov = null, hovId = null;
+  const setHover = ln => {
+    const id = ln && (!F || F.ln !== ln) ? ln.id : null; if (id === hovId) return; hovId = id;
+    if (hov) { world.remove(hov); hov.geometry.dispose(); hov = null; }
+    if (ln && id) { const st = [ln.end[0] - ln.dir[0] * (FAR - 12), ln.end[1] - ln.dir[1] * (FAR - 12)]; hov = ribbon(line(st, ln.end), LW * 0.8, 0xffffff, 0.06, 0.14); world.add(hov); }
+  };
+  el_.addEventListener('pointermove', e => { const ln = pick(e); el_.style.cursor = ln ? 'pointer' : ''; setHover(ln); });
+  el_.addEventListener('pointerleave', () => { el_.style.cursor = ''; setHover(null); });
+  let down = null;
+  el_.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  el_.addEventListener('pointerup', e => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+    const ln = pick(e); if (!ln || (F && F.ln === ln)) return;
+    feature(ln.id); setHover(null); root.classList.add('picked');
+    // on the OLR stage the new lane's links are drawn again
+    if (stage === 2 && !tween) { apply(0.5); queue = []; tween = { from: 0.5, to: 1, t: performance.now(), d: 1500 }; }
   });
-  ['pointerup', 'pointercancel'].forEach(t => el_.addEventListener(t, () => { drag = null; el_.style.cursor = 'grab'; }));
 
   // ---------- size and loop ----------
   const resize = () => {
@@ -303,9 +329,6 @@
     if (!visible) return;
     if (tween) { const u = clamp((now - tween.t) / tween.d); apply(tween.from + (tween.to - tween.from) * (u < 1 ? 1 - Math.pow(1 - u, 2.2) : 1)); if (u >= 1) { tween = null; if (queue.length) nextTween(); else next = now + HOLD[stage]; } }
     else if (mode === 'auto' && now >= next) go((stage + 1) % 3);
-    // idle sway until the visitor turns the camera
-    const sway = !RM && !root.classList.contains('turned') ? Math.sin(now / 5200) * 0.08 : 0;
-    az += (taz + sway - az) * 0.08; el += (tel - el) * 0.08; place();
     // one ring at the exit when a link lands
     if (F) F.arcs.forEach(a => {
       const k = a.t0 < 0 ? 9 : (now - a.t0) / 1000;
