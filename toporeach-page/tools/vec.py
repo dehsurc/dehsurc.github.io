@@ -1,5 +1,4 @@
-import cv2, numpy as np, json
-import sys
+import cv2, numpy as np, json, sys
 SRC=sys.argv[1] if len(sys.argv)>1 else 'scene_%s.png'
 PAL={'road':'#485058','white':'#f2f2f2','yellow':'#f0c030','green':'#2ad098','blue':'#58a0f8','pink':'#f88880',
      'pfill':'#605888','pstroke':'#a078f8','orange':'#f89840','dark':'#182030','grey':'#a8b0b0','red':'#c86868','road2':'#404850'}
@@ -30,6 +29,12 @@ roadlike=[names.index(k) for k in ('road','road2','pfill')]
 rl_v=np.isin(cv_,roadlike)|(av<0.5); rl_r=np.isin(cr,roadlike)|(ar<0.5)
 only_r=diff&~rl_r&(cr!=cv_)
 only_v=diff&~(np.isin(cv_,[names.index('road'),names.index('road2')])|(av<0.5))
+# the entry endpoint marker belongs to each dataset's annotation, not to the shared road
+yy,xx=np.mgrid[0:rv.shape[0],0:rv.shape[1]]
+disc=(((xx-736)/22.0)**2+((yy-742)/15.0)**2<=1)
+white=names.index('white')
+only_v=only_v|(disc&(cv_==white))
+only_r=only_r|(disc&(cr==white))
 L={}
 L['base_road']=paths(fg,eps=1.0)
 for k in ['road2','white','yellow','green','blue','grey','dark','red']:

@@ -34,14 +34,17 @@
   let p = 0;
   const set = q => {
     p = clamp(q);
-    const erase = ss(0, 0.4, p);
-    guide.v.forEach(o => { o.p.style.strokeDashoffset = o.n * erase; });
-    L.v.range.forEach(e => { e.style.opacity = 1 - ss(0, 0.3, p); });
-    L.v.rest.forEach(e => { e.style.opacity = 1 - ss(0.25, 0.45, p); });
-    L.r.rest.forEach(e => { e.style.opacity = ss(0.42, 0.55, p); });
-    if (L.r.conn) L.r.conn.style.opacity = p > 0.55 ? 1 : 0;
-    guide.r.forEach((o, i) => { o.p.style.strokeDashoffset = o.n * (1 - ss(0.55 + i * 0.1, 0.85 + i * 0.1, p)); });
-    const k = p < 0.25 ? 0 : p < 0.55 ? 1 : 2;
+    // stage 0 -> 1 erases everything OpenLane-V2 draws in the intersection at once
+    const gone = ss(0, 0.48, p);
+    guide.v.forEach(o => { o.p.style.strokeDashoffset = 0; });
+    [...L.v.range, ...L.v.rest].forEach(e => { e.style.opacity = 1 - gone; });
+    if (L.v.conn) L.v.conn.style.opacity = 1 - gone;
+    // stage 1 -> 2 draws the reachability links
+    // lane pieces OLR shares with the empty intersection come in with the cut; markers come with the links
+    L.r.rest.forEach(e => { e.style.opacity = /^(blue|green|yellow|grey|red)$/.test(e.dataset.k) ? gone : ss(0.5, 0.62, p); });
+    if (L.r.conn) L.r.conn.style.opacity = p > 0.5 ? 1 : 0;
+    guide.r.forEach((o, i) => { o.p.style.strokeDashoffset = o.n * (1 - ss(0.52 + i * 0.12, 0.86 + i * 0.12, p)); });
+    const k = p < 0.24 ? 0 : p < 0.74 ? 1 : 2;
     caps.forEach((c, i) => c.classList.toggle('on', i === k));
     root.dataset.mode = p >= 0.55 ? 1 : 0;
     stops.forEach((b, i) => b.classList.toggle('on', i === k));
@@ -55,12 +58,20 @@
     fill.style.width = (i * 50) + '%'; thumb.style.left = (i * 50) + '%';
     bar.setAttribute('aria-valuenow', i); bar.setAttribute('aria-valuetext', stops[i].textContent);
   };
+  let queue = [];
+  const DUR = (from, to) => RM ? 1 : (Math.max(from, to) <= 0.48 ? 160 : to > from ? 1300 : 260);
   const go = (i, user) => {
     if (user) { mode = 'idle'; root.classList.add('manual'); }
     if (i === stage && !tween) return;
     mark(i);
-    tween = { from: p, to: STAGE[i], t: performance.now(), d: RM ? 1 : 500 + 1800 * Math.abs(STAGE[i] - p) };
+    // walk through the stages in between, each with its own duration
+    const cur = tween ? tween.to : p, path = [];
+    const ci = STAGE.indexOf(cur) >= 0 ? STAGE.indexOf(cur) : (cur < 0.48 ? 0 : 1);
+    const step = i > ci ? 1 : -1;
+    for (let s = ci + step; step > 0 ? s <= i : s >= i; s += step) path.push(STAGE[s]);
+    queue = path; tween = null; nextTween();
   };
+  const nextTween = () => { if (!queue.length) return; const to = queue.shift(); tween = { from: p, to, t: performance.now(), d: DUR(p, to) }; };
   bar.setAttribute('aria-valuemax', 2);
   let drag = false;
   const nearest = x => { const r = bar.getBoundingClientRect(); return Math.round(clamp((x - r.left) / r.width) * 2); };
@@ -74,7 +85,7 @@
   stops.forEach((b, i) => b.addEventListener('click', () => go(i, true)));
   const HOLD = [2200, 1400, 3600];
   const tick = now => {
-    if (tween) { const u = clamp((now - tween.t) / tween.d); set(tween.from + (tween.to - tween.from) * (u * u * (3 - 2 * u))); if (u >= 1) { tween = null; next = now + HOLD[stage]; } }
+    if (tween) { const u = clamp((now - tween.t) / tween.d); set(tween.from + (tween.to - tween.from) * (u * u * (3 - 2 * u))); if (u >= 1) { tween = null; if (queue.length) nextTween(); else next = now + HOLD[stage]; } }
     else if (mode === 'auto' && now >= next) go((stage + 1) % 3);
     // pulses run while the links are fully drawn
     const t = now / 1000, live = p >= 0.95;
