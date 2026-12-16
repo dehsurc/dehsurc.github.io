@@ -36,9 +36,9 @@
           <a href="mailto:sungoh0036@hanyang.ac.kr">Sungoh Jeong</a>,
           <a href="mailto:hyun15946@hanyang.ac.kr">Hyunseok Choi</a>,
           <a href="mailto:dsa3515@hanyang.ac.kr">Geonyeong Park</a>,
-          <a href="mailto:soonminh@hanyang.ac.kr">Soonmin Hwang</a><sup>*</sup>
+          <a href="mailto:soonminh@hanyang.ac.kr">Soonmin Hwang</a>
         </p>
-        <p class="aff"><a href="https://ircv.hanyang.ac.kr" target="_blank" rel="noopener">IRCV Lab</a>, Hanyang University <span class="note"><sup>*</sup>Corresponding author</span></p>
+        <p class="aff"><a href="https://ircv.hanyang.ac.kr" target="_blank" rel="noopener">IRCV Lab</a>, Hanyang University</p>
       </div>
       <div class="btns">
         <a class="btn primary" href="https://arxiv.org/pdf/2611.41044" target="_blank" rel="noopener">Paper</a>
@@ -63,7 +63,7 @@
 <!-- 01 SHORTCUT -->
 <section class="sec" id="shortcut">
   <div class="sec-head">
-    <p class="num">01 — The shortcut</p>
+    <p class="num">01</p>
     <h2>Connected lanes always touch.<br class="br-wide"> So <span class="em">an endpoint rule</span> finds them.</h2>
     <p class="lead">OpenLane-V2 annotates a connection when the end of one lane contacts the start of the other. Once lanes are detected, a simple <b>endpoint rule</b>, which links two lanes when the end of one lies within 3&nbsp;m of the start of the other, performs on par with the learned topology heads of existing models on the connections at intersections.</p>
   </div>
@@ -115,7 +115,7 @@
 <!-- 02 OLR -->
 <section class="sec alt" id="olr">
   <div class="sec-head">
-    <p class="num">02 — OpenLane-V2 Reachability</p>
+    <p class="num">02</p>
     <h2>From proximity to <span class="em">reachability.</span></h2>
     <p class="lead">We drop the centerlines inside intersections and replace each of them with a direct connection. A model must now infer where each lane leads from the scene. OLR keeps the images, splits, and metrics of OpenLane-V2, so existing methods can be retrained and compared without modification.</p>
   </div>
@@ -189,7 +189,7 @@
 <!-- 03 METHOD -->
 <section class="sec" id="method">
   <div class="sec-head">
-    <p class="num">03 — Method</p>
+    <p class="num">03</p>
     <h2>TopoReach. Designed around<br class="br-wide"> what <span class="em">reachability</span> demands.</h2>
   </div>
   <figure class="fig light wide">
@@ -222,7 +222,7 @@
 <!-- 04 RESULTS -->
 <section class="sec alt" id="results">
   <div class="sec-head">
-    <p class="num">04 — Results</p>
+    <p class="num">04</p>
     <h2>State of the art on OLR.<br class="br-wide"> <span class="em">On both subsets.</span></h2>
   </div>
 
@@ -246,7 +246,7 @@
 
   <div class="split rev">
     <div>
-      <p class="num">Given ground-truth lanes</p>
+      <p class="num sub">Given ground-truth lanes</p>
       <h3 class="h3big">Same lanes. <span class="acc">Better connections.</span></h3>
       <p class="lead">Every method receives the ground-truth lanes of OLR, so methods differ only in how they connect them. The endpoint rule recovers 0.3% of the connections across an intersection, since an entry lane and the exits it reaches do not touch.</p>
       <div class="stats two">
@@ -269,7 +269,7 @@
 <!-- 05 QUALITATIVE -->
 <section class="sec" id="qual">
   <div class="sec-head">
-    <p class="num">05 — Qualitative results</p>
+    <p class="num">05</p>
     <h2>Similar lanes.<br class="br-wide"> <span class="em">Different connections.</span></h2>
     <p class="lead">Prior methods miss many connections (orange) and link some lanes to unreachable exits (red). TopoReach keeps nearly all connections correct, even at a more complex intersection.</p>
   </div>
@@ -282,7 +282,7 @@
 <section class="sec alt" id="cite">
   <div class="cite">
     <div>
-      <p class="num">06 — Citation</p>
+      <p class="num">06</p>
       <h2>Cite <span class="em">this work.</span></h2>
       <p class="lead">If OLR or TopoReach helps your research, please cite the paper.</p>
     </div>
