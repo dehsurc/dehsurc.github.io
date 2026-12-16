@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Gelasio:ital,wght@1,400&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1216v">
+<link rel="stylesheet" href="style.css?v=1216w">
 </head>
 <body>
 
@@ -294,9 +294,34 @@
     <h2>Nearly all connections correct,<br class="br-wide"> even at <span class="em">complex</span> intersections.</h2>
     <p class="lead">Prior methods miss many connections (orange) and link some lanes to unreachable exits (red).</p>
   </div>
-  <figure class="fig light wide">
-    <img src="assets/qualitative.webp" width="2600" height="1223" loading="lazy" decoding="async" alt="Qualitative comparison on two OLR intersection frames.">
-  </figure>
+  <div class="qv" id="qualViewer">
+    <div class="qv-top">
+      <div class="qv-scenes" role="tablist" aria-label="Intersection"></div>
+      <p class="qv-src"></p>
+    </div>
+    <div class="qv-body">
+      <div class="qv-cams"></div>
+      <div class="qv-bevwrap">
+        <div class="qv-methods" role="tablist" aria-label="Method"></div>
+        <div class="qv-bevs">
+          <figure class="qv-bev" data-role="gt"><figcaption>Ground truth</figcaption><div class="qv-svg"></div></figure>
+          <figure class="qv-bev" data-role="pred"><figcaption></figcaption><div class="qv-svg"></div></figure>
+        </div>
+        <div class="qv-legend">
+          <span class="qv-l lane"><i></i>Lane centerline</span>
+          <span class="qv-l gt"><i></i>GT</span>
+          <button class="qv-l tp on" data-k="tp" aria-pressed="true"><i></i>TP</button>
+          <button class="qv-l fp on" data-k="fp" aria-pressed="true"><i></i>FP</button>
+          <button class="qv-l fn on" data-k="fn" aria-pressed="true"><i></i>FN</button>
+          <span class="qv-hint">Click a panel or camera to enlarge</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="qv-box" id="qvBox" hidden>
+    <div class="qv-box-stage"><div class="qv-box-inner"></div></div>
+    <div class="qv-box-ctrl"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="fit">Fit</button><button data-z="close" aria-label="Close">✕</button></div>
+  </div>
 </section>
 
 <!-- 06 CITE -->
@@ -326,10 +351,11 @@
   <div class="foot-links"><a href="https://arxiv.org/abs/2611.41044" target="_blank" rel="noopener">arXiv</a><a href="#top">Back to top</a></div>
 </footer>
 
-<script src="assets/hero_scene.js?v=1216v"></script>
-<script src="assets/rule_demo.js?v=1216v"></script>
-<script src="assets/olr_scoring.js?v=1216v"></script>
-<script src="assets/pr_curves.js?v=1216v"></script>
-<script src="main.js?v=1216v"></script>
+<script src="assets/qual/index.js?v=1216w"></script>
+<script src="assets/hero_scene.js?v=1216w"></script>
+<script src="assets/rule_demo.js?v=1216w"></script>
+<script src="assets/olr_scoring.js?v=1216w"></script>
+<script src="assets/pr_curves.js?v=1216w"></script>
+<script src="main.js?v=1216w"></script>
 </body>
 </html>

@@ -424,3 +424,91 @@ const RES_NOTE = {
   });
   draw();
 })();
+
+// ---------- 05: qualitative viewer (paper figure sources, vector BEV) ----------
+(() => {
+  const root = document.getElementById('qualViewer'), I = window.QUAL_INDEX;
+  if (!root || !I) return;
+  const NAME = { gt: 'Ground truth', toporeach: 'TopoReach (Ours)', copo: 'CoPo', topofg: 'TopoFG', topopoint: 'TopoPoint', topologic: 'TopoLogic', topomlp: 'TopoMLP', toponet: 'TopoNet' };
+  const COL = { lane: '#969696', gt: '#228b22', tp: '#2450c8', fp: '#e61e1e', fn: '#ff7f0e' };
+  const CAMS = [['front_left', 'FL'], ['front_center', 'F'], ['front_right', 'FR'], ['side_left', 'SL'], ['side_right', 'SR'], ['rear_left', 'RL'], ['rear_right', 'RR']];
+  const V = document.querySelector('script[src*="qual/index.js"]')?.src.split('?')[1] || '';
+  const scenesEl = root.querySelector('.qv-scenes'), methodsEl = root.querySelector('.qv-methods'), camsEl = root.querySelector('.qv-cams');
+  const bevs = [...root.querySelectorAll('.qv-bev')], src = root.querySelector('.qv-src');
+  const state = { scene: I.scenes[0].id, method: 'toporeach', layers: { tp: 1, fp: 1, fn: 1 } };
+  const load = id => new Promise(res => {
+    if (window.QUAL && window.QUAL[id]) return res(window.QUAL[id]);
+    const s = document.createElement('script'); s.src = `assets/qual/${id}.js?${V}`; s.onload = () => res(window.QUAL[id]); document.head.appendChild(s);
+  });
+  const svgFor = (d, m) => {
+    const L = d.bev[m] || {};
+    return `<svg viewBox="0 0 ${d.w} ${d.h}" preserveAspectRatio="xMidYMid meet">` +
+      ['lane', 'gt', 'fn', 'fp', 'tp'].filter(k => L[k]).map(k => `<path class="qk-${k}" fill="${COL[k]}" d="${L[k]}"/>`).join('') + '</svg>';
+  };
+  I.scenes.forEach((s, i) => {
+    const b = document.createElement('button'); b.role = 'tab'; b.dataset.id = s.id;
+    b.innerHTML = `<img src="assets/qual/${s.id}_front_center_s.webp" alt="" loading="lazy"><span>${i + 1}</span>`;
+    b.title = `Intersection ${i + 1}${s.main ? ' (main paper)' : ' (supplement)'}`;
+    b.addEventListener('click', () => show({ scene: s.id })); scenesEl.appendChild(b);
+  });
+  I.methods.filter(m => m !== 'gt').forEach(m => {
+    const b = document.createElement('button'); b.role = 'tab'; b.dataset.m = m; b.textContent = NAME[m].replace(' (Ours)', '');
+    b.addEventListener('click', () => show({ method: m })); methodsEl.appendChild(b);
+  });
+  root.querySelectorAll('.qv-legend button').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.k; state.layers[k] = state.layers[k] ? 0 : 1; b.classList.toggle('on', !!state.layers[k]); b.setAttribute('aria-pressed', !!state.layers[k]); applyLayers(root);
+  }));
+  const applyLayers = el => ['tp', 'fp', 'fn'].forEach(k => el.querySelectorAll('.qk-' + k).forEach(p => { p.style.display = state.layers[k] ? '' : 'none'; }));
+  let token = 0;
+  async function show(ch) {
+    Object.assign(state, ch);
+    const t = ++token, d = await load(state.scene); if (t !== token) return;
+    const idx = I.scenes.findIndex(s => s.id === state.scene), meta = I.scenes[idx];
+    scenesEl.querySelectorAll('button').forEach(b => { const on = b.dataset.id === state.scene; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    methodsEl.querySelectorAll('button').forEach(b => { const on = b.dataset.m === state.method; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    src.textContent = `Intersection ${idx + 1} of ${I.scenes.length} · OLR subset_A val · ${meta.main ? 'main paper' : 'supplementary material'}`;
+    camsEl.innerHTML = CAMS.map(([c, lab]) => `<button class="qv-cam cam-${lab}" data-cam="${c}"><img src="assets/qual/${state.scene}_${c}_s.webp" alt="${lab} camera" loading="lazy"><b>${lab}</b></button>`).join('');
+    camsEl.querySelectorAll('.qv-cam').forEach(b => b.addEventListener('click', () => openBox(`<img src="assets/qual/${state.scene}_${b.dataset.cam}.webp" alt="">`)));
+    bevs[0].querySelector('.qv-svg').innerHTML = svgFor(d, 'gt');
+    bevs[1].querySelector('.qv-svg').innerHTML = svgFor(d, state.method);
+    bevs[1].querySelector('figcaption').textContent = NAME[state.method];
+    bevs[1].classList.toggle('ours', state.method === 'toporeach');
+    applyLayers(root);
+  }
+  bevs.forEach(f => f.addEventListener('click', () => {
+    const d = window.QUAL[state.scene];
+    openBox(`<div class="qv-pair"><figure><figcaption>Ground truth</figcaption>${svgFor(d, 'gt')}</figure><figure><figcaption>${NAME[state.method]}</figcaption>${svgFor(d, state.method)}</figure></div>`);
+  }));
+
+  // lightbox with wheel / pinch zoom and drag to pan
+  const box = document.getElementById('qvBox'), stage = box.querySelector('.qv-box-stage'), inner = box.querySelector('.qv-box-inner');
+  let z = 1, tx = 0, ty = 0, last = null;
+  const pts = new Map();
+  const apply = () => { inner.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`; };
+  const zoomAt = (f, cx, cy) => { const r = stage.getBoundingClientRect(), x = cx - r.left - r.width / 2, y = cy - r.top - r.height / 2; const nz = Math.min(8, Math.max(1, z * f)); tx = x - (x - tx) * nz / z; ty = y - (y - ty) * nz / z; z = nz; if (z === 1) tx = ty = 0; apply(); };
+  function openBox(html) { inner.innerHTML = html; applyLayers(inner); z = 1; tx = ty = 0; apply(); box.hidden = false; document.body.style.overflow = 'hidden'; box.querySelector('[data-z="close"]').focus(); }
+  const closeBox = () => { box.hidden = true; inner.innerHTML = ''; document.body.style.overflow = ''; };
+  stage.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY); }, { passive: false });
+  stage.addEventListener('pointerdown', e => { stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = null; });
+  stage.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2) { const [a, b] = [...pts.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]); if (last) zoomAt(dd / last, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); last = dd; }
+    else if (z > 1) { tx += e.clientX - prev[0]; ty += e.clientY - prev[1]; apply(); }
+  });
+  ['pointerup', 'pointercancel'].forEach(t => stage.addEventListener(t, e => { pts.delete(e.pointerId); last = null; }));
+  stage.addEventListener('dblclick', e => zoomAt(z > 1.5 ? 1 / z : 2.5, e.clientX, e.clientY));
+  box.querySelector('.qv-box-ctrl').addEventListener('click', e => {
+    const k = e.target.dataset.z; if (!k) return;
+    const r = stage.getBoundingClientRect();
+    if (k === 'in') zoomAt(1.4, r.left + r.width / 2, r.top + r.height / 2);
+    if (k === 'out') zoomAt(1 / 1.4, r.left + r.width / 2, r.top + r.height / 2);
+    if (k === 'fit') { z = 1; tx = ty = 0; apply(); }
+    if (k === 'close') closeBox();
+  });
+  box.addEventListener('click', e => { if (e.target === box) closeBox(); });
+  addEventListener('keydown', e => { if (!box.hidden && e.key === 'Escape') closeBox(); });
+  // load when the section comes near
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); show({}); } }, { rootMargin: '600px' });
+  io.observe(root);
+})();
