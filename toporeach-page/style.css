@@ -509,3 +509,13 @@ h2{font-size:clamp(2.4rem,4.6vw,4.4rem)}
 .abl-cap{margin-top:22px;font-size:13px;color:var(--mute);line-height:1.55}
 @media (max-width:760px){.abl{padding:24px 18px}.abl-row{grid-template-columns:minmax(0,1fr) 44px 44px;row-gap:6px}.abl-l{grid-column:1/-1}.abl-t{grid-column:1}}
 @media (prefers-reduced-motion:reduce){.abl-f{transition:none}}
+
+/* hero scene: opaque renders in one image-sized box; its edges fade into the band, and the box clips as one so neither layer shows through */
+.compare{background:transparent;border:0;border-radius:0}
+.compare{height:min(66vw,720px)}
+.compare .scene{position:absolute;left:50%;top:50%;height:100%;aspect-ratio:1500/1300;transform:translate(-50%,-50%);
+  -webkit-mask-image:linear-gradient(to right,transparent,rgba(0,0,0,.35) 8%,#000 22%,#000 78%,rgba(0,0,0,.35) 92%,transparent),linear-gradient(to bottom,transparent,rgba(0,0,0,.4) 6%,#000 16%,#000 84%,rgba(0,0,0,.4) 94%,transparent);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right,transparent,rgba(0,0,0,.35) 8%,#000 22%,#000 78%,rgba(0,0,0,.35) 92%,transparent),linear-gradient(to bottom,transparent,rgba(0,0,0,.4) 6%,#000 16%,#000 84%,rgba(0,0,0,.4) 94%,transparent);mask-composite:intersect}
+.compare .scene .layer-box{position:absolute;inset:0}
+.compare .scene .layer-box.top{clip-path:inset(0 0 0 var(--clip,50%))}
+.compare .scene .layer{position:absolute;inset:0;width:100%;height:100%;left:0;top:0;transform:none;-webkit-mask-image:none;mask-image:none}

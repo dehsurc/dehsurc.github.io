@@ -3,11 +3,22 @@
   const el = document.getElementById('compare');
   if (!el) return;
   let drag = false;
+  const scene = el.querySelector('.scene'), top = el.querySelector('.layer-box.top');
+  let p = 50;
+  const clip = () => {
+    // the divider is placed in the frame, the clip in the image box
+    const r = el.getBoundingClientRect(), s = scene.getBoundingClientRect();
+    top.style.setProperty('--clip', (r.left + r.width * p / 100 - s.left) + 'px');
+  };
   const set = x => {
     const r = el.getBoundingClientRect();
-    const p = Math.min(98, Math.max(2, (x - r.left) / r.width * 100));
+    p = Math.min(98, Math.max(2, (x - r.left) / r.width * 100));
     el.style.setProperty('--pos', p + '%');
+    clip();
   };
+  clip();
+  addEventListener('resize', clip);
+  if (window.ResizeObserver) new ResizeObserver(clip).observe(el);
   el.addEventListener('pointerdown', e => { drag = true; el.classList.add('used'); el.setPointerCapture(e.pointerId); set(e.clientX); });
   el.addEventListener('pointermove', e => { if (drag) set(e.clientX); });
   ['pointerup', 'pointercancel'].forEach(t => el.addEventListener(t, () => { drag = false; }));
