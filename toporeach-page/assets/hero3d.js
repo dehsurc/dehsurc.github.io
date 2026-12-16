@@ -135,7 +135,6 @@
   for (const ln of lanes) {
     const st = [ln.end[0] - ln.dir[0] * (FAR - 12), ln.end[1] - ln.dir[1] * (FAR - 12)];
     const r = ribbon(line(st, ln.end), 0.22, C.lane, 0.04, 0.32); faint.add(r);
-    const ah = arrowHead(V(ln.end[0] - ln.dir[0] * 0.6, ln.end[1] - ln.dir[1] * 0.6), ln.dir, 0.9, C.lane, 0.045); ah.material.opacity = 0.45; faint.add(ah);
   }
   for (const s of ['N', 'S', 'E', 'W']) for (let i = 0; i < nOut(s); i++) {
     const p = outStart(s, i), d = outDir(s);
@@ -151,10 +150,36 @@
     const top = new T.Mesh(new T.CylinderGeometry(0.5, 0.5, 0.27, 32), mat(0xffffff)); top.rotation.x = Math.PI / 2; top.position.z = 0.15; g.add(top);
     g.position.set(p[0], p[1], 0.02); return g;
   };
+  // dashed orange link along a curve, ending in a flat arrowhead that always faces the camera
+  const TIP = (() => { const sh = new T.Shape(), a = 1.0; sh.moveTo(0, 0); sh.lineTo(-a * 0.75, -a * 1.7); sh.lineTo(0, -a * 1.25); sh.lineTo(a * 0.75, -a * 1.7); sh.closePath(); return new T.ShapeGeometry(sh); })();
+  function link(curve, N, o, back) {
+    const g = new T.Group(), dashes = new T.Group(); g.add(dashes);
+    for (let k = 0; k < N; k++) {
+      const u0 = k / N, u1 = Math.min(0.94, (k + 0.58) / N); if (u1 <= u0) break;
+      const pts = []; for (let s2 = 0; s2 <= 6; s2++) pts.push(curve.getPointAt(u0 + (u1 - u0) * s2 / 6));
+      const d = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 8, 0.26, 8, false), flat(C.link, { transparent: false }));
+      d.userData.u = u1; dashes.add(d);
+    }
+    const tip = new T.Mesh(TIP, flat(C.link, { opacity: 1, depthTest: false, depthWrite: false, side: T.DoubleSide }));
+    tip.renderOrder = 10; tip.position.copy(curve.getPointAt(1)); g.add(tip);
+    o.tips.push({ m: tip, curve, back });
+    return { g: dashes, tip, all: g };
+  }
+  const hop = (a, b) => { const m = a.clone().add(b).multiplyScalar(0.5); m.z = 4.2; return new T.QuadraticBezierCurve3(V(a.x, a.y, 0.3), m, V(b.x, b.y, 0.3)); };
+  const laneBack = (e, d) => V(e[0] - d[0] * 4.5, e[1] - d[1] * 4.5);
+  const aimTips = () => {
+    if (!F) return;
+    for (const t of F.tips) {
+      if (!t.m.visible || !t.m.parent || !t.m.parent.visible) continue;
+      const a = t.curve.getPointAt(t.back).project(cam), b = t.curve.getPointAt(1).project(cam);
+      t.m.quaternion.copy(cam.quaternion);
+      t.m.rotateZ(Math.atan2(b.y - a.y, (b.x - a.x) * cam.aspect) - Math.PI / 2);
+    }
+  };
   function feature(id) {
     const ln = lanes.find(l => l.id === id); if (!ln || (F && F.ln === ln)) return;
     overlay.clear();
-    const o = { ln, v: new T.Group(), r: new T.Group(), keep: new T.Group(), arcs: [], exits: [] };
+    const o = { ln, v: new T.Group(), r: new T.Group(), keep: new T.Group(), arcs: [], exits: [], tips: [] };
     // entry lane in blue, its exits in green
     const st = [ln.end[0] - ln.dir[0] * (FAR - 12), ln.end[1] - ln.dir[1] * (FAR - 12)];
     o.keep.add(ribbon(line(st, ln.end), 0.75, C.entry, 0.1));
@@ -169,29 +194,21 @@
       const c = bez(ln.end, ln.dir, p, d, 48, 0);
       const pts = c.getPoints(48).map(v => V(v.x, v.y, 0.08));
       o.v.add(ribbon(pts, 0.55, C.pink, 0.08));
-      o.v.add(arrowHead(pts[pts.length - 1], d, 1.1, C.pink, 0.09));
+      // OLv2: the endpoint rule links entry lane -> centerline -> exit lane where they touch
+      o.v.add(link(hop(laneBack(ln.end, ln.dir), c.getPointAt(0.2)), 8, o, 0.8).all);
+      o.v.add(link(hop(c.getPointAt(0.8), V(p[0] + d[0] * 4.5, p[1] + d[1] * 4.5)), 8, o, 0.8).all);
       // OLR: a raised link from the entry lane straight to the exit
-      const arc = bez(ln.end, ln.dir, p, d, 64, 0);
-      const lifted = new T.CatmullRomCurve3(arc.getPoints(64).map((v, k, a) => V(v.x, v.y, 0.3 + Math.sin(Math.PI * k / (a.length - 1)) * 6.5)));
-      const dashes = new T.Group(), glows = new T.Group(), N = 22;
-      for (let k = 0; k < N; k++) {
-        const u0 = k / N, u1 = (k + 0.58) / N, pts2 = [];
-        for (let s = 0; s <= 6; s++) pts2.push(lifted.getPointAt(u0 + (u1 - u0) * s / 6));
-        const c2 = new T.CatmullRomCurve3(pts2);
-        const d = new T.Mesh(new T.TubeGeometry(c2, 8, 0.26, 8, false), flat(C.link, { transparent: false })); d.userData.u = u1; dashes.add(d);
-        const g2 = new T.Mesh(new T.TubeGeometry(c2, 8, 0.75, 8, false), flat(C.link, { opacity: 0.2, depthWrite: false })); g2.userData.u = u1; glows.add(g2);
-      }
-      const tipM = new T.Mesh(new T.ConeGeometry(0.85, 2.0, 18), flat(C.link, { transparent: false }));
-      const tg = lifted.getTangentAt(0.985).normalize();
-      tipM.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), tg); tipM.position.copy(lifted.getPointAt(0.985)); o.r.add(tipM);
-      const tube = dashes, glow = glows, total = N;
-      o.r.add(glows); o.r.add(dashes);
-      const head = new T.Mesh(new T.SphereGeometry(0.55, 16, 12), flat(0xffffff, { transparent: false }));
-      const halo = new T.Mesh(new T.SphereGeometry(1.3, 16, 12), flat(C.link, { opacity: 0.35, depthWrite: false }));
-      o.r.add(head); o.r.add(halo);
-      const burst = new T.Mesh(new T.RingGeometry(1.1, 1.45, 40), flat(0xffb070, { opacity: 0, depthWrite: false, side: T.DoubleSide }));
+      // a plain arc over the straight line between the two endpoints, as in the teaser
+      const span = Math.hypot(p[0] - ln.end[0], p[1] - ln.end[1]), H = Math.min(8, 0.32 * span);
+      const lifted = new T.CatmullRomCurve3(Array.from({ length: 49 }, (_, k) => { const t = k / 48; return V(ln.end[0] + (p[0] - ln.end[0]) * t, ln.end[1] + (p[1] - ln.end[1]) * t, 0.3 + Math.sin(Math.PI * t) * H); }));
+      const L = link(lifted, 22, o, 0.9);
+      const glow = new T.Mesh(new T.TubeGeometry(lifted, 120, 0.6, 8, false), flat(C.link, { opacity: 0.16, depthWrite: false }));
+      o.r.add(glow); o.r.add(L.all);
+      const head = new T.Mesh(new T.SphereGeometry(0.42, 16, 12), flat(0xffffff, { transparent: false }));
+      o.r.add(head);
+      const burst = new T.Mesh(new T.RingGeometry(1.1, 1.4, 40), flat(0xffb070, { opacity: 0, depthWrite: false, side: T.DoubleSide }));
       burst.position.set(p[0], p[1], 0.3); o.r.add(burst);
-      o.arcs.push({ curve: lifted, tube, glow, total, head, halo, burst, tipM, t0: -1 });
+      o.arcs.push({ curve: lifted, tube: L.g, glow, head, burst, tipM: L.tip, t0: -1 });
     }
     for (const p of [ln.end, ...o.exits]) {
       const ring = new T.Mesh(new T.CircleGeometry(3, 48), flat(C.range, { opacity: 0.28, depthWrite: false }));
@@ -218,10 +235,10 @@
     F.arcs.forEach((a, i) => {
       const u = ss(0.5 + i * 0.18, 0.82 + i * 0.18, p);
       a.tube.children.forEach(d => { d.visible = d.userData.u <= u + 1e-6; });
-      a.glow.children.forEach(d => { d.visible = d.userData.u <= u + 1e-6; });
+      a.glow.visible = u > 0; a.glow.geometry.setDrawRange(0, Math.floor(u * 120) * 48);
       a.tipM.visible = u >= 0.98;
-      const on = u > 0 && u < 1; a.head.visible = a.halo.visible = on;
-      if (on) { const pt = a.curve.getPointAt(u); a.head.position.copy(pt); a.halo.position.copy(pt); }
+      const on = u > 0 && u < 0.97; a.head.visible = on;
+      if (on) a.head.position.copy(a.curve.getPointAt(u));
       if (u >= 1 && a.t0 < 0) a.t0 = performance.now();
       if (u < 1) a.t0 = -1;
     });
@@ -283,13 +300,12 @@
     // idle sway until the visitor turns the camera
     const sway = !RM && !root.classList.contains('turned') ? Math.sin(now / 5200) * 0.08 : 0;
     az += (taz + sway - az) * 0.08; el += (tel - el) * 0.08; place();
-    // exit bursts and flowing pulses once the links have landed
+    // one ring at the exit when a link lands
     if (F) F.arcs.forEach(a => {
-      if (a.t0 < 0) { a.burst.material.opacity = 0; return; }
-      const k = ((now - a.t0) / 1000) % 2.6;
-      a.burst.material.opacity = k < 0.8 ? 1 - k / 0.8 : 0; const s = 1 + k * 1.6; a.burst.scale.set(s, s, 1);
-      if (p >= 0.999) { const u = clamp(k / 1.5 - 0.1); const on = u > 0 && u < 1; a.head.visible = a.halo.visible = on; if (on) { const pt = a.curve.getPointAt(u); a.head.position.copy(pt); a.halo.position.copy(pt); } }
+      const k = a.t0 < 0 ? 9 : (now - a.t0) / 1000;
+      a.burst.material.opacity = k < 0.8 ? 1 - k / 0.8 : 0; const s = 1 + Math.min(k, 0.8) * 1.6; a.burst.scale.set(s, s, 1);
     });
+    aimTips();
     renderer.render(scene, cam);
   };
   requestAnimationFrame(tick);
