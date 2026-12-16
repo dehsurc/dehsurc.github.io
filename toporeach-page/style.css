@@ -599,3 +599,29 @@ h2{font-size:clamp(2.4rem,4.6vw,4.4rem)}
 @media (prefers-reduced-motion:reduce){.htrack-fill,.htrack-thumb{transition:none}}
 /* keep the track above the fold: top right of the scene, beside the captions */
 @media (min-width:1001px){.htrack{left:auto;right:0;bottom:auto;top:20px;transform:none;width:min(520px,44%)}}
+
+/* hero v3: step list on the left, scene on the right */
+.hscene{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:32px;align-items:center;height:auto;margin-top:24px}
+.hscene .hscene-art{position:relative;left:auto;top:auto;transform:none;width:100%;max-width:880px;height:auto;justify-self:center;cursor:default}
+.hscene-cap,.htrack,.hseg,.hscene-hint{display:none!important}
+.hsteps{list-style:none;margin:0;padding:0;position:relative}
+.hsteps::before{content:"";position:absolute;left:9px;top:14px;bottom:14px;width:2px;background:rgba(255,255,255,.16)}
+.hsteps li+li{margin-top:6px}
+.hsteps button{position:relative;display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-radius:14px;padding:12px 12px 12px 38px;cursor:pointer;transition:background .2s}
+.hsteps button:hover{background:rgba(255,255,255,.05)}
+.hsteps button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hdot{position:absolute;left:2px;top:17px;width:16px;height:16px;border-radius:50%;background:#2c3544;border:2px solid rgba(255,255,255,.4);transition:background .2s,border-color .2s,transform .2s}
+.hsteps b{display:block;font-family:var(--disp);font-weight:700;font-size:20px;letter-spacing:-.02em;color:rgba(255,255,255,.55);transition:color .2s}
+.hd{display:block;margin-top:4px;font-size:14px;line-height:1.5;color:rgba(255,255,255,.42);transition:color .2s}
+.hsteps button.on b{color:#fff}
+.hsteps button.on .hd{color:var(--ink2)}
+.hsteps button.on .hdot{background:#fff;border-color:#fff;transform:scale(1.1)}
+.hsteps li:nth-child(1) button.on b{color:var(--olvtag)}
+.hsteps li:nth-child(3) button.on b{color:#ffb070}
+.hsteps li:nth-child(3) button.on .hdot{background:#f89840;border-color:#f89840;box-shadow:0 0 0 6px rgba(248,152,64,.22)}
+@media (max-width:1000px){
+  .hscene{grid-template-columns:1fr;gap:12px}
+  .hsteps{order:2}
+  .hsteps b{font-size:17px}
+  .hd{font-size:13px}
+}

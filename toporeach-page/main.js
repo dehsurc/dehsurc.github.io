@@ -1,4 +1,4 @@
-// ---------- hero: vector scene. OLv2 -> remove the centerlines -> OLR links ----------
+// ---------- hero: vector scene. OpenLane-V2 -> remove the centerlines -> OLR links ----------
 (() => {
   const root = document.getElementById('heroScene'), svg = document.getElementById('heroSvg'), S = window.HERO_SCENE;
   if (!root || !svg || !S) return;
@@ -7,96 +7,87 @@
   const mk = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-  // guide paths in scene pixels, fitted to the drawn centerlines (v) and reachability links (r)
-  const GUIDE = { v: ['M736 720 C 790 520, 700 400, 486 376', 'M760 700 L 980 296'],
-                  r: ['M734 730 C 690 450, 560 230, 482 372', 'M740 730 C 760 450, 930 150, 984 296'] };
+  // reachability links in scene pixels, fitted to the drawn arcs
+  const LINKS = ['M734 730 C 690 450, 560 230, 482 372', 'M740 730 C 760 450, 930 150, 984 296'];
+  const EXIT = [[484, 378, 60, 34], [984, 298, 70, 40]];
   const defs = mk('defs', {}, svg);
+  const glowF = mk('filter', { id: 'hsGlow', x: '-20%', y: '-20%', width: '140%', height: '140%' }, defs);
+  mk('feGaussianBlur', { stdDeviation: 9, result: 'b' }, glowF);
+  const fm = mk('feMerge', {}, glowF); mk('feMergeNode', { in: 'b' }, fm); mk('feMergeNode', { in: 'SourceGraphic' }, fm);
   mk('g', {}, svg).innerHTML = S.base;
-  const L = {}, guide = {};
-  for (const t of ['v', 'r']) {
-    const g = mk('g', {}, svg); g.innerHTML = S[t];
-    const m = mk('mask', { id: 'hsm-' + t, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 1500, height: 1300 }, defs);
-    guide[t] = GUIDE[t].map(d => { const p = mk('path', { d, fill: 'none', stroke: '#fff', 'stroke-width': t === 'v' ? 48 : 70, 'stroke-linecap': 'round' }, m); const n = p.getTotalLength(); p.style.strokeDasharray = n + ' ' + n; return { p, n }; });
-    const conn = g.querySelector(`[data-k="${t === 'v' ? 'pink' : 'orange'}"]`);
-    if (conn) conn.setAttribute('mask', `url(#hsm-${t})`);
-    L[t] = { conn, range: [...g.querySelectorAll('[data-k="pfill"],[data-k="pstroke"]')], rest: [...g.children].filter(e => e !== conn && !/^pf|^ps/.test(e.dataset.k)) };
-  }
-  // travelling pulses on the links, and a flash when a link reaches its exit
-  const pg = mk('g', {}, svg);
-  const pulses = GUIDE.r.map(d => { const p = mk('path', { d, fill: 'none', stroke: 'none' }, pg); return { p, n: p.getTotalLength(),
-    glow: mk('circle', { r: 26, fill: 'rgba(248,152,64,.55)', opacity: 0 }, pg), dot: mk('circle', { r: 10, fill: '#fff', opacity: 0 }, pg) }; });
-  const flashes = [[484, 378, 60, 34], [984, 298, 70, 40]].map(([cx, cy, rx, ry]) => mk('ellipse', { cx, cy, rx, ry, fill: 'none', stroke: '#fff', 'stroke-width': 5, opacity: 0 }, pg));
-  const caps = [...root.querySelectorAll('.hcap')];
-  const bar = root.querySelector('.htrack-bar'), fill = root.querySelector('.htrack-fill'), thumb = root.querySelector('.htrack-thumb');
-  const stops = [...root.querySelectorAll('.htrack-stops button')];
+  const gv = mk('g', {}, svg); gv.innerHTML = S.v;
+  // the rest of the scene steps back when the links arrive
+  const dim = mk('rect', { x: -50, y: -50, width: 1600, height: 1400, fill: '#2c3544', opacity: 0 }, svg);
+  const gr = mk('g', {}, svg); gr.innerHTML = S.r;
+  const orange = gr.querySelector('[data-k="orange"]');
+  const lane = [...gr.children].filter(e => /^(blue|green|yellow|grey|red)$/.test(e.dataset.k));
+  const marks = [...gr.children].filter(e => e !== orange && !lane.includes(e));
+  // links are revealed along their path, with a glowing head
+  const m = mk('mask', { id: 'hsReveal', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 1500, height: 1300 }, defs);
+  const reveal = LINKS.map(d => { const p = mk('path', { d, fill: 'none', stroke: '#fff', 'stroke-width': 76, 'stroke-linecap': 'round' }, m); const n = p.getTotalLength(); p.style.strokeDasharray = n + ' ' + n; return { p, n }; });
+  if (orange) { orange.setAttribute('mask', 'url(#hsReveal)'); orange.setAttribute('filter', 'url(#hsGlow)'); }
+  const fx = mk('g', {}, svg);
+  const heads = LINKS.map(d => { const p = mk('path', { d, fill: 'none', stroke: 'none' }, fx); return { p, n: p.getTotalLength(),
+    glow: mk('circle', { r: 34, fill: 'rgba(248,152,64,.55)', opacity: 0, filter: 'url(#hsGlow)' }, fx), dot: mk('circle', { r: 12, fill: '#fff', opacity: 0 }, fx) }; });
+  const bursts = EXIT.map(([cx, cy, rx, ry]) => mk('ellipse', { cx, cy, rx, ry, fill: 'none', stroke: '#ffb070', 'stroke-width': 7, opacity: 0 }, fx));
+  const steps = [...root.querySelectorAll('.hsteps button')];
 
-  // one timeline, p in [0, 1]: centerlines erased (0-.4), empty intersection (.4-.55), links drawn (.55-.95)
-  let p = 0;
+  // stage 0: OpenLane-V2. 0 -> 1: everything OpenLane-V2 draws in the intersection is cut at once.
+  // 1 -> 2: each link is drawn from the entry lane to its exit, which bursts when the link lands.
+  let p = 0, stage = 0, arrive = [-1, -1];
+  const D = [0.5, 0.86, 1];                       // link i is drawn over [0.5 + .18i, 0.82 + .18i]
   const set = q => {
     p = clamp(q);
-    // stage 0 -> 1 erases everything OpenLane-V2 draws in the intersection at once
-    const gone = ss(0, 0.48, p);
-    guide.v.forEach(o => { o.p.style.strokeDashoffset = 0; });
-    [...L.v.range, ...L.v.rest].forEach(e => { e.style.opacity = 1 - gone; });
-    if (L.v.conn) L.v.conn.style.opacity = 1 - gone;
-    // stage 1 -> 2 draws the reachability links
-    // lane pieces OLR shares with the empty intersection come in with the cut; markers come with the links
-    L.r.rest.forEach(e => { e.style.opacity = /^(blue|green|yellow|grey|red)$/.test(e.dataset.k) ? gone : ss(0.5, 0.62, p); });
-    if (L.r.conn) L.r.conn.style.opacity = p > 0.5 ? 1 : 0;
-    guide.r.forEach((o, i) => { o.p.style.strokeDashoffset = o.n * (1 - ss(0.52 + i * 0.12, 0.86 + i * 0.12, p)); });
-    const k = p < 0.24 ? 0 : p < 0.74 ? 1 : 2;
-    caps.forEach((c, i) => c.classList.toggle('on', i === k));
-    root.dataset.mode = p >= 0.55 ? 1 : 0;
-    stops.forEach((b, i) => b.classList.toggle('on', i === k));
+    const cut = p > 0.02 ? 1 : 0;
+    gv.style.opacity = 1 - (RM ? cut : ss(0.0, 0.1, p) > 0 ? 1 : 0) * 1;
+    gv.style.opacity = p > 0.02 ? 0 : 1;
+    lane.forEach(e => { e.style.opacity = p > 0.02 ? 1 : 0; });
+    dim.setAttribute('opacity', 0.42 * ss(0.5, 0.62, p));
+    marks.forEach(e => { e.style.opacity = ss(0.55, 0.68, p); });
+    if (orange) orange.style.opacity = p > 0.5 ? 1 : 0;
+    reveal.forEach((o, i) => { const u = ss(0.5 + i * 0.18, 0.82 + i * 0.18, p); o.p.style.strokeDashoffset = o.n * (1 - u);
+      const h = heads[i], q2 = h.p.getPointAtLength(h.n * u), on = u > 0 && u < 1 ? 1 : 0;
+      for (const c of [h.dot, h.glow]) { c.setAttribute('cx', q2.x); c.setAttribute('cy', q2.y); c.setAttribute('opacity', on); }
+      if (u >= 1 && arrive[i] < 0) arrive[i] = performance.now();
+      if (u < 1) arrive[i] = -1;
+    });
   };
+  const mark = i => { stage = i; root.dataset.stage = i; steps.forEach((b, k) => { b.classList.toggle('on', k === i); if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); };
 
-  // three discrete stages; moving between them plays the animation
   const STAGE = [0, 0.48, 1];
-  let stage = 0, mode = RM ? 'idle' : 'auto', tween = null, next = performance.now() + 2200;
-  const mark = i => {
-    stage = i;
-    fill.style.width = (i * 50) + '%'; thumb.style.left = (i * 50) + '%';
-    bar.setAttribute('aria-valuenow', i); bar.setAttribute('aria-valuetext', stops[i].textContent);
-  };
-  let queue = [];
-  const DUR = (from, to) => RM ? 1 : (Math.max(from, to) <= 0.48 ? 160 : to > from ? 1300 : 260);
+  const DUR = (from, to) => RM ? 1 : (Math.max(from, to) <= 0.48 ? 1 : to > from ? 1900 : 260);
+  let mode = RM ? 'idle' : 'auto', tween = null, queue = [], next = performance.now() + 2600;
+  const HOLD = [2600, 1500, 4200];
+  const nextTween = () => { if (!queue.length) return; const to = queue.shift(); tween = { from: p, to, t: performance.now(), d: DUR(p, to) }; };
   const go = (i, user) => {
     if (user) { mode = 'idle'; root.classList.add('manual'); }
     if (i === stage && !tween) return;
-    mark(i);
-    // walk through the stages in between, each with its own duration
-    const cur = tween ? tween.to : p, path = [];
-    const ci = STAGE.indexOf(cur) >= 0 ? STAGE.indexOf(cur) : (cur < 0.48 ? 0 : 1);
+    const ci = stage; mark(i); queue = [];
     const step = i > ci ? 1 : -1;
-    for (let s = ci + step; step > 0 ? s <= i : s >= i; s += step) path.push(STAGE[s]);
-    queue = path; tween = null; nextTween();
+    for (let s = ci + step; step > 0 ? s <= i : s >= i; s += step) queue.push(STAGE[s]);
+    tween = null; nextTween();
   };
-  const nextTween = () => { if (!queue.length) return; const to = queue.shift(); tween = { from: p, to, t: performance.now(), d: DUR(p, to) }; };
-  bar.setAttribute('aria-valuemax', 2);
-  let drag = false;
-  const nearest = x => { const r = bar.getBoundingClientRect(); return Math.round(clamp((x - r.left) / r.width) * 2); };
-  bar.addEventListener('pointerdown', e => { drag = true; bar.setPointerCapture(e.pointerId); go(nearest(e.clientX), true); });
-  bar.addEventListener('pointermove', e => { if (drag) { const i = nearest(e.clientX); if (i !== stage) go(i, true); } });
-  ['pointerup', 'pointercancel'].forEach(t => bar.addEventListener(t, () => { drag = false; }));
-  bar.addEventListener('keydown', e => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); go(Math.min(2, stage + 1), true); }
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); go(Math.max(0, stage - 1), true); }
+  steps.forEach((b, i) => b.addEventListener('click', () => go(i, true)));
+  root.querySelector('.hsteps').addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); go(Math.min(2, stage + 1), true); steps[stage].focus(); }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); go(Math.max(0, stage - 1), true); steps[stage].focus(); }
   });
-  stops.forEach((b, i) => b.addEventListener('click', () => go(i, true)));
-  const HOLD = [2200, 1400, 3600];
   const tick = now => {
-    if (tween) { const u = clamp((now - tween.t) / tween.d); set(tween.from + (tween.to - tween.from) * (u * u * (3 - 2 * u))); if (u >= 1) { tween = null; if (queue.length) nextTween(); else next = now + HOLD[stage]; } }
+    if (tween) { const u = clamp((now - tween.t) / tween.d); set(tween.from + (tween.to - tween.from) * (u < 1 ? 1 - Math.pow(1 - u, 2.2) : 1)); if (u >= 1) { tween = null; if (queue.length) nextTween(); else next = now + HOLD[stage]; } }
     else if (mode === 'auto' && now >= next) go((stage + 1) % 3);
-    // pulses run while the links are fully drawn
-    const t = now / 1000, live = p >= 0.95;
-    pulses.forEach((o, i) => {
-      const u = live ? (((t - i * 0.7) % 2.8) + 2.8) % 2.8 / 1.6 : -1;
-      if (u < 0 || u > 1) { o.dot.setAttribute('opacity', 0); o.glow.setAttribute('opacity', 0); }
-      else { const q = o.p.getPointAtLength(o.n * u), f = Math.min(1, u * 6, (1 - u) * 6); for (const c of [o.dot, o.glow]) { c.setAttribute('cx', q.x); c.setAttribute('cy', q.y); c.setAttribute('opacity', f); } }
-      const k = live ? ((((t - i * 0.7) % 2.8) + 2.8) % 2.8) - 1.6 : -1, f = flashes[i], on = k > 0 && k < 0.7;
-      f.setAttribute('opacity', on ? (1 - k / 0.7) * 0.9 : 0);
-      const cx = f.getAttribute('cx'), cy = f.getAttribute('cy');
-      f.setAttribute('transform', on ? `translate(${cx} ${cy}) scale(${1 + k * 0.9}) translate(${-cx} ${-cy})` : '');
+    // a link that lands makes its exit burst, then pulses keep flowing while OLR is shown
+    bursts.forEach((b, i) => {
+      const k = arrive[i] < 0 ? -1 : ((now - arrive[i]) / 1000) % 2.4;
+      const on = k >= 0 && k < 0.8;
+      b.setAttribute('opacity', on ? (1 - k / 0.8) : 0);
+      const [cx, cy] = EXIT[i];
+      b.setAttribute('transform', on ? `translate(${cx} ${cy}) scale(${1 + k * 1.1}) translate(${-cx} ${-cy})` : '');
+      const h = heads[i];
+      if (p >= 0.999 && k >= 0) {
+        const u = (((now - arrive[i]) / 1000) % 2.4) / 1.4 - 0.15;
+        const ok = u > 0 && u < 1, q2 = ok ? h.p.getPointAtLength(h.n * u) : null;
+        for (const c of [h.dot, h.glow]) { if (ok) { c.setAttribute('cx', q2.x); c.setAttribute('cy', q2.y); } c.setAttribute('opacity', ok ? Math.min(1, u * 6, (1 - u) * 6) : 0); }
+      }
     });
     requestAnimationFrame(tick);
   };
