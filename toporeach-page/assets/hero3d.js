@@ -1,6 +1,6 @@
 // Hero: a 3D intersection built in the page (three.js), so every lane, centerline and link is its own object.
 // Stages: 0 OpenLane-V2 (centerlines inside the intersection), 1 centerlines removed, 2 OLR reachability links.
-// Hover an incoming lane to see its connections; drag the scene to turn the camera.
+// Drag the scene to turn the camera.
 (() => {
   const root = document.getElementById('heroScene'), host = root && root.querySelector('.hscene-art');
   if (!root || !host || !window.THREE) return;
@@ -130,15 +130,12 @@
     const c = new T.CubicBezierCurve3(V(p0[0], p0[1], 0), V(p0[0] + d0[0] * L, p0[1] + d0[1] * L, lift), V(p3[0] - d3[0] * L, p3[1] - d3[1] * L, lift), V(p3[0], p3[1], 0));
     return c;
   };
-  // faint centerline of every lane (incoming and outgoing), with a wide invisible hit strip on incoming lanes
-  const hits = [];
+  // faint centerline of every lane (incoming and outgoing)
   const faint = new T.Group(); add(faint);
   for (const ln of lanes) {
     const st = [ln.end[0] - ln.dir[0] * (FAR - 12), ln.end[1] - ln.dir[1] * (FAR - 12)];
     const r = ribbon(line(st, ln.end), 0.22, C.lane, 0.04, 0.32); faint.add(r);
     const ah = arrowHead(V(ln.end[0] - ln.dir[0] * 0.6, ln.end[1] - ln.dir[1] * 0.6), ln.dir, 0.9, C.lane, 0.045); ah.material.opacity = 0.45; faint.add(ah);
-    const h = ribbon(line(st, ln.end), LW * 0.92, 0xffffff, 0.05, 0); h.userData.lane = ln; h.material.visible = false; world.add(h); hits.push(h);
-    ln.hit = h;
   }
   for (const s of ['N', 'S', 'E', 'W']) for (let i = 0; i < nOut(s); i++) {
     const p = outStart(s, i), d = outDir(s);
@@ -248,7 +245,7 @@
     if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); go(Math.max(0, stage - 1), true); steps[stage].focus(); }
   });
 
-  // ---------- camera: drag to turn, hover a lane to feature it ----------
+  // ---------- camera: drag to turn ----------
   let az = 0.42, el = 0.74, taz = az, tel = el, dist = 74, drag = null, moved = 0;
   const target = V(-3, 3, 0);
   const place = () => {
@@ -256,27 +253,17 @@
     cam.position.set(target.x + dist * ce * Math.sin(az), target.y - dist * ce * Math.cos(az), dist * Math.sin(el));
     cam.up.set(0, 0, 1); cam.lookAt(target);
   };
-  const ray = new T.Raycaster(), ndc = new T.Vector2();
   const el_ = renderer.domElement;
-  el_.style.touchAction = 'pan-y';
+  el_.style.touchAction = 'pan-y'; el_.style.cursor = 'grab';
   el_.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, az: taz, el: tel }; moved = 0; el_.setPointerCapture(e.pointerId); });
   el_.addEventListener('pointermove', e => {
-    const r = el_.getBoundingClientRect();
-    if (drag) {
-      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved = Math.max(moved, Math.hypot(dx, dy));
-      taz = clamp(drag.az - dx * 0.006, -0.3, 1.15); tel = clamp(drag.el + dy * 0.004, 0.42, 1.1);
-      root.classList.add('turned');
-      return;
-    }
-    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(ndc, cam);
-    const h = ray.intersectObjects(hits.map(x => { x.material.visible = true; return x; }), false)[0];
-    hits.forEach(x => { x.material.visible = false; });
-    el_.style.cursor = h ? 'pointer' : 'grab';
-    if (h) feature(h.object.userData.lane.id);
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved = Math.max(moved, Math.hypot(dx, dy));
+    taz = clamp(drag.az - dx * 0.006, -0.3, 1.15); tel = clamp(drag.el + dy * 0.004, 0.42, 1.1);
+    el_.style.cursor = 'grabbing';
+    root.classList.add('turned');
   });
-  ['pointerup', 'pointercancel'].forEach(t => el_.addEventListener(t, () => { drag = null; }));
-  el_.addEventListener('pointerleave', () => { if (!drag) feature(FEATURED); });
+  ['pointerup', 'pointercancel'].forEach(t => el_.addEventListener(t, () => { drag = null; el_.style.cursor = 'grab'; }));
 
   // ---------- size and loop ----------
   const resize = () => {
