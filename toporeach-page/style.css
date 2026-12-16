@@ -721,3 +721,18 @@ button.qv-l:not(.on){opacity:.4;text-decoration:line-through}
 .prc-mode .seg{background:#eceef2;border-color:#d8dce3}
 .prc-mode .seg button{color:#5b6576}
 .prc-mode .seg button.on{background:#fff;color:#181d25;box-shadow:0 1px 2px rgba(20,25,35,.15)}
+/* 05: cameras in one strip on top (rear-left round to rear-right, front in the middle), results full width below */
+.qv-body{grid-template-columns:1fr;gap:20px}
+.qv-cams{position:static;grid-template-columns:repeat(3,1.321fr) .757fr repeat(3,1.321fr);grid-template-rows:auto;gap:6px}
+.cam-RL{grid-column:1;grid-row:1}.cam-SL{grid-column:2;grid-row:1}.cam-FL{grid-column:3;grid-row:1}
+.cam-F{grid-column:4;grid-row:1}.cam-FR{grid-column:5;grid-row:1}.cam-SR{grid-column:6;grid-row:1}.cam-RR{grid-column:7;grid-row:1}
+.qv-cam.cam-F{aspect-ratio:1550/2048}
+.qv-bevs{gap:18px}
+.qv-svg svg{max-height:80vh}
+@media (max-width:800px){
+  /* narrow screens: the paper's own camera layout, front in the middle */
+  .qv-cams{grid-template-columns:1fr .757fr 1fr;grid-template-rows:repeat(3,auto)}
+  .cam-FL{grid-column:1;grid-row:1}.cam-SL{grid-column:1;grid-row:2}.cam-RL{grid-column:1;grid-row:3}
+  .cam-F{grid-column:2;grid-row:1/4}.cam-FR{grid-column:3;grid-row:1}.cam-SR{grid-column:3;grid-row:2}.cam-RR{grid-column:3;grid-row:3}
+  .qv-cam.cam-F{aspect-ratio:auto}
+}
