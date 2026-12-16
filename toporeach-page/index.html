@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Gelasio:ital,wght@1,400&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1216b">
+<link rel="stylesheet" href="style.css?v=1216c">
 </head>
 <body>
 
@@ -66,7 +66,7 @@
 <section class="sec" id="shortcut">
   <div class="sec-head">
     <p class="num">01</p>
-    <h2>Connected lanes always touch.<br class="br-wide"> So <span class="em">an endpoint rule</span> finds them.</h2>
+    <h2>Connected lanes always touch.<br class="br-wide"> So an <span class="em">endpoint rule</span> finds them.</h2>
     <p class="lead">OpenLane-V2 annotates a connection when the end of one lane contacts the start of the other. Once lanes are detected, a simple <b>endpoint rule</b>, which links two lanes when the end of one lies within 3&nbsp;m of the start of the other, performs on par with the learned topology heads of existing models on the connections at intersections.</p>
   </div>
 
@@ -118,7 +118,7 @@
 <section class="sec alt" id="olr">
   <div class="sec-head">
     <p class="num">02</p>
-    <h2>From proximity to <span class="em">reachability.</span></h2>
+    <h2>From proximity to <span class="em">reachability</span>.</h2>
     <p class="lead">We drop the centerlines inside intersections and replace each of them with a direct connection. A model must now infer where each lane leads from the scene. OLR keeps the images, splits, and metrics of OpenLane-V2, so existing methods can be retrained and compared without modification.</p>
   </div>
 
@@ -225,7 +225,7 @@
 <section class="sec alt" id="results">
   <div class="sec-head">
     <p class="num">04</p>
-    <h2>State of the art on OLR.<br class="br-wide"> <span class="em">On both subsets.</span></h2>
+    <h2><span class="em">State of the art</span> on OLR.<br class="br-wide"> On both subsets.</h2>
   </div>
 
   <div class="tiles">
@@ -249,7 +249,7 @@
   <div class="split rev">
     <div>
       <p class="num sub">Given ground-truth lanes</p>
-      <h3 class="h3big">Same lanes. <span class="acc">Better connections.</span></h3>
+      <h3 class="h3big">Same lanes. <span class="em">Better</span> connections.</h3>
       <p class="lead">Every method receives the ground-truth lanes of OLR, so methods differ only in how they connect them. The endpoint rule recovers 0.3% of the connections across an intersection, since an entry lane and the exits it reaches do not touch.</p>
       <div class="stats two">
         <div class="stat"><b>89.5</b><span>AP (CoPo 86.8)</span></div>
@@ -272,8 +272,8 @@
 <section class="sec" id="qual">
   <div class="sec-head">
     <p class="num">05</p>
-    <h2>Similar lanes.<br class="br-wide"> <span class="em">Different connections.</span></h2>
-    <p class="lead">Prior methods miss many connections (orange) and link some lanes to unreachable exits (red). TopoReach keeps nearly all connections correct, even at a more complex intersection.</p>
+    <h2>Nearly all connections correct,<br class="br-wide"> even at <span class="em">complex</span> intersections.</h2>
+    <p class="lead">Prior methods miss many connections (orange) and link some lanes to unreachable exits (red).</p>
   </div>
   <figure class="fig light wide">
     <img src="assets/qualitative.webp" width="2600" height="1223" loading="lazy" decoding="async" alt="Qualitative comparison on two OLR intersection frames.">
@@ -285,7 +285,7 @@
   <div class="cite">
     <div>
       <p class="num">06</p>
-      <h2>Cite <span class="em">this work.</span></h2>
+      <h2><span class="em">Cite</span> this work.</h2>
       <p class="lead">If OLR or TopoReach helps your research, please cite the paper.</p>
     </div>
     <div class="bib">
@@ -307,9 +307,9 @@
   <div class="foot-links"><a href="https://arxiv.org/pdf/2611.41044" target="_blank" rel="noopener">Paper</a><a href="#top">Back to top</a></div>
 </footer>
 
-<script src="assets/rule_demo.js?v=1216b"></script>
-<script src="assets/olr_scoring.js?v=1216b"></script>
-<script src="assets/pr_curves.js?v=1216b"></script>
-<script src="main.js?v=1216b"></script>
+<script src="assets/rule_demo.js?v=1216c"></script>
+<script src="assets/olr_scoring.js?v=1216c"></script>
+<script src="assets/pr_curves.js?v=1216c"></script>
+<script src="main.js?v=1216c"></script>
 </body>
 </html>
