@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Gelasio:ital,wght@1,400&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1216l">
+<link rel="stylesheet" href="style.css?v=1216m">
 </head>
 <body>
 
@@ -54,9 +54,11 @@
   <div class="hscene" id="heroScene" data-mode="0">
     <div class="hscene-art"><svg id="heroSvg" viewBox="0 0 1500 1300" role="img" aria-label="The same intersection annotated in OpenLane-V2 and in OLR"></svg></div>
     <div class="hscene-cap" aria-live="polite">
-      <p class="hcap" data-k="0"><b>OpenLane-V2</b> Centerlines are drawn inside the intersection, so connected lanes touch and an endpoint rule finds them.</p>
-      <p class="hcap" data-k="1"><b>OLR</b> The centerlines are removed. Each entry lane links directly to the exit lanes it can reach.</p>
+      <p class="hcap on"><b>OpenLane-V2</b> Centerlines are drawn inside the intersection, so connected lanes touch and an endpoint rule finds them.</p>
+      <p class="hcap"><b>Remove the centerlines</b> OLR drops the centerlines inside the intersection. The entry lane and its exits no longer touch.</p>
+      <p class="hcap"><b>OLR</b> Each entry lane links directly to the exit lanes it can reach.</p>
     </div>
+    <p class="hscene-hint">Drag across the scene</p>
     <div class="hseg" role="tablist" aria-label="Annotation">
       <button class="on" data-k="0" role="tab" aria-selected="true">OpenLane-V2<span class="hprog"></span></button>
       <button data-k="1" role="tab" aria-selected="false">OLR<span class="hprog"></span></button>
@@ -329,10 +331,10 @@
   <div class="foot-links"><a href="https://arxiv.org/pdf/2611.41044" target="_blank" rel="noopener">Paper</a><a href="#top">Back to top</a></div>
 </footer>
 
-<script src="assets/hero_scene.js?v=1216l"></script>
-<script src="assets/rule_demo.js?v=1216l"></script>
-<script src="assets/olr_scoring.js?v=1216l"></script>
-<script src="assets/pr_curves.js?v=1216l"></script>
-<script src="main.js?v=1216l"></script>
+<script src="assets/hero_scene.js?v=1216m"></script>
+<script src="assets/rule_demo.js?v=1216m"></script>
+<script src="assets/olr_scoring.js?v=1216m"></script>
+<script src="assets/pr_curves.js?v=1216m"></script>
+<script src="main.js?v=1216m"></script>
 </body>
 </html>

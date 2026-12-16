@@ -1,75 +1,80 @@
-// ---------- hero: vector scene, OpenLane-V2 <-> OLR ----------
+// ---------- hero: vector scene. OLv2 -> remove the centerlines -> OLR links ----------
 (() => {
   const root = document.getElementById('heroScene'), svg = document.getElementById('heroSvg'), S = window.HERO_SCENE;
   if (!root || !svg || !S) return;
   const NS = 'http://www.w3.org/2000/svg';
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mk = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
-  // guide paths in scene pixels, fitted to the drawn connections
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  // guide paths in scene pixels, fitted to the drawn centerlines (v) and reachability links (r)
   const GUIDE = { v: ['M736 720 C 790 520, 700 400, 486 376', 'M760 700 L 980 296'],
                   r: ['M734 730 C 690 450, 560 230, 482 372', 'M740 730 C 760 450, 930 150, 984 296'] };
   const defs = mk('defs', {}, svg);
-  const base = mk('g', { class: 'hs-base' }, svg); base.innerHTML = S.base;
-  const layer = {}, reveal = {};
+  mk('g', {}, svg).innerHTML = S.base;
+  const L = {}, guide = {};
   for (const t of ['v', 'r']) {
-    const g = mk('g', { class: 'hs-ov hs-' + t }, svg); g.innerHTML = S[t];
-    // connection fill is revealed along its guide path; everything else fades
+    const g = mk('g', {}, svg); g.innerHTML = S[t];
     const m = mk('mask', { id: 'hsm-' + t, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 1500, height: 1300 }, defs);
-    reveal[t] = GUIDE[t].map(d => { const p = mk('path', { d, fill: 'none', stroke: '#fff', 'stroke-width': t === 'v' ? 48 : 70, 'stroke-linecap': 'round' }, m); const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = RM ? 0 : L; return { p, L }; });
+    guide[t] = GUIDE[t].map(d => { const p = mk('path', { d, fill: 'none', stroke: '#fff', 'stroke-width': t === 'v' ? 48 : 70, 'stroke-linecap': 'round' }, m); const n = p.getTotalLength(); p.style.strokeDasharray = n + ' ' + n; return { p, n }; });
     const conn = g.querySelector(`[data-k="${t === 'v' ? 'pink' : 'orange'}"]`);
     if (conn) conn.setAttribute('mask', `url(#hsm-${t})`);
-    layer[t] = g;
+    L[t] = { conn, range: [...g.querySelectorAll('[data-k="pfill"],[data-k="pstroke"]')], rest: [...g.children].filter(e => e !== conn && !/^pf|^ps/.test(e.dataset.k)) };
   }
-  // travelling pulses along the connections
-  const pulses = { v: [], r: [] };
-  for (const t of ['v', 'r']) {
-    const g = mk('g', { class: 'hs-pulse hs-p' + t }, svg);
-    pulses[t] = GUIDE[t].map(d => { const p = mk('path', { d, fill: 'none', stroke: 'none' }, g); return { p, L: p.getTotalLength(),
-      glow: mk('circle', { r: 26, fill: t === 'v' ? 'rgba(248,136,128,.5)' : 'rgba(248,152,64,.55)', opacity: 0 }, g),
-      dot: mk('circle', { r: 10, fill: '#fff', opacity: 0 }, g) }; });
-  }
-  const ring = mk('ellipse', { cx: 984, cy: 298, rx: 70, ry: 40, fill: 'none', stroke: '#fff', 'stroke-width': 5, opacity: 0, class: 'hs-flash' }, svg);
-  const ring2 = mk('ellipse', { cx: 484, cy: 378, rx: 60, ry: 34, fill: 'none', stroke: '#fff', 'stroke-width': 5, opacity: 0, class: 'hs-flash' }, svg);
+  // travelling pulses on the links, and a flash when a link reaches its exit
+  const pg = mk('g', {}, svg);
+  const pulses = GUIDE.r.map(d => { const p = mk('path', { d, fill: 'none', stroke: 'none' }, pg); return { p, n: p.getTotalLength(),
+    glow: mk('circle', { r: 26, fill: 'rgba(248,152,64,.55)', opacity: 0 }, pg), dot: mk('circle', { r: 10, fill: '#fff', opacity: 0 }, pg) }; });
+  const flashes = [[484, 378, 60, 34], [984, 298, 70, 40]].map(([cx, cy, rx, ry]) => mk('ellipse', { cx, cy, rx, ry, fill: 'none', stroke: '#fff', 'stroke-width': 5, opacity: 0 }, pg));
+  const caps = [...root.querySelectorAll('.hcap')], btns = [...root.querySelectorAll('.hseg button')];
 
-  let mode = 0, t0 = performance.now(), auto = !RM, last = t0;
-  const btns = [...root.querySelectorAll('.hseg button')];
-  const show = k => {
-    mode = k; t0 = performance.now(); last = t0;
-    root.dataset.mode = k;
-    btns.forEach((b, i) => { b.classList.toggle('on', i === k); b.setAttribute('aria-selected', i === k); });
-    const t = k ? 'r' : 'v';
-    if (!RM) reveal[t].forEach(o => { o.p.style.transition = 'none'; o.p.style.strokeDashoffset = o.L; });
-    requestAnimationFrame(() => requestAnimationFrame(() => reveal[t].forEach((o, i) => {
-      o.p.style.transition = RM ? 'none' : `stroke-dashoffset ${k ? 1.1 : 0.9}s cubic-bezier(.4,0,.2,1) ${0.25 + i * (k ? 0.35 : 0.15)}s`;
-      o.p.style.strokeDashoffset = 0;
-    })));
+  // one timeline, p in [0, 1]: centerlines erased (0-.4), empty intersection (.4-.55), links drawn (.55-.95)
+  let p = 0;
+  const set = q => {
+    p = clamp(q);
+    const erase = ss(0, 0.4, p);
+    guide.v.forEach(o => { o.p.style.strokeDashoffset = o.n * erase; });
+    L.v.range.forEach(e => { e.style.opacity = 1 - ss(0, 0.3, p); });
+    L.v.rest.forEach(e => { e.style.opacity = 1 - ss(0.25, 0.45, p); });
+    L.r.rest.forEach(e => { e.style.opacity = ss(0.42, 0.55, p); });
+    if (L.r.conn) L.r.conn.style.opacity = p > 0.55 ? 1 : 0;
+    guide.r.forEach((o, i) => { o.p.style.strokeDashoffset = o.n * (1 - ss(0.55 + i * 0.1, 0.85 + i * 0.1, p)); });
+    const k = p < 0.25 ? 0 : p < 0.55 ? 1 : 2;
+    caps.forEach((c, i) => c.classList.toggle('on', i === k));
+    root.dataset.mode = p >= 0.55 ? 1 : 0;
+    btns.forEach((b, i) => { const on = i === (p >= 0.55 ? 1 : 0); b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   };
-  btns.forEach((b, i) => b.addEventListener('click', () => { auto = false; root.classList.add('manual'); show(i); }));
-  const put = (o, u) => {
-    if (u < 0 || u > 1) { o.dot.setAttribute('opacity', 0); o.glow.setAttribute('opacity', 0); return; }
-    const q = o.p.getPointAtLength(o.L * u), f = Math.min(1, u * 6, (1 - u) * 6);
-    for (const c of [o.dot, o.glow]) { c.setAttribute('cx', q.x); c.setAttribute('cy', q.y); c.setAttribute('opacity', f); }
-  };
+
+  // autoplay until the visitor drags or clicks; dragging across the scene scrubs the timeline
+  let mode = RM ? 'idle' : 'auto', t0 = performance.now(), tween = null;
+  const PLAN = [[1.6, 0, 0], [2.8, 0, 1], [3.4, 1, 1], [1.8, 1, 0]];
+  const planP = t => { let s = 0; for (const [d, a, b] of PLAN) { if (t < s + d) { const u = (t - s) / d; return a + (b - a) * (u * u * (3 - 2 * u)); } s += d; } return 0; };
+  const total = PLAN.reduce((s, x) => s + x[0], 0);
+  const art = root.querySelector('.hscene-art');
+  let drag = false;
+  const fromX = x => { const r = art.getBoundingClientRect(); set((x - r.left - r.width * 0.15) / (r.width * 0.7)); };
+  art.addEventListener('pointerdown', e => { drag = true; mode = 'idle'; tween = null; root.classList.add('manual'); art.setPointerCapture(e.pointerId); fromX(e.clientX); });
+  art.addEventListener('pointermove', e => { if (drag) fromX(e.clientX); });
+  ['pointerup', 'pointercancel'].forEach(t => art.addEventListener(t, () => { drag = false; }));
+  btns.forEach((b, i) => b.addEventListener('click', () => { mode = 'idle'; root.classList.add('manual'); tween = { from: p, to: i, t: performance.now(), d: RM ? 1 : (i ? 2600 : 1400) }; }));
   const tick = now => {
-    const t = (now - t0) / 1000;
-    pulses.v.forEach((o, i) => put(o, mode === 0 && t > 1.2 ? ((t - 1.2 + i * 0.6) % 2.2) / 1.5 : -1));
-    pulses.r.forEach((o, i) => put(o, mode === 1 && t > 1.8 ? ((t - 1.8 - i * 0.7) % 2.8 + 2.8) % 2.8 / 1.6 : -1));
-    [ring2, ring].forEach((r, i) => {
-      const k = mode === 1 ? (((t - 1.8 - i * 0.7) % 2.8 + 2.8) % 2.8) - 1.6 : -1;
-      const on = k > 0 && k < 0.7 && t > 1.8;
-      r.setAttribute('opacity', on ? (1 - k / 0.7) * 0.9 : 0);
-      r.setAttribute('transform', on ? `translate(${r.getAttribute('cx')} ${r.getAttribute('cy')}) scale(${1 + k * 0.9}) translate(${-r.getAttribute('cx')} ${-r.getAttribute('cy')})` : '');
+    if (mode === 'auto') set(planP(((now - t0) / 1000) % total));
+    if (tween) { const u = clamp((now - tween.t) / tween.d); set(tween.from + (tween.to - tween.from) * (u * u * (3 - 2 * u))); if (u >= 1) tween = null; }
+    // pulses run while the links are fully drawn
+    const t = now / 1000, live = p >= 0.95;
+    pulses.forEach((o, i) => {
+      const u = live ? (((t - i * 0.7) % 2.8) + 2.8) % 2.8 / 1.6 : -1;
+      if (u < 0 || u > 1) { o.dot.setAttribute('opacity', 0); o.glow.setAttribute('opacity', 0); }
+      else { const q = o.p.getPointAtLength(o.n * u), f = Math.min(1, u * 6, (1 - u) * 6); for (const c of [o.dot, o.glow]) { c.setAttribute('cx', q.x); c.setAttribute('cy', q.y); c.setAttribute('opacity', f); } }
+      const k = live ? ((((t - i * 0.7) % 2.8) + 2.8) % 2.8) - 1.6 : -1, f = flashes[i], on = k > 0 && k < 0.7;
+      f.setAttribute('opacity', on ? (1 - k / 0.7) * 0.9 : 0);
+      const cx = f.getAttribute('cx'), cy = f.getAttribute('cy');
+      f.setAttribute('transform', on ? `translate(${cx} ${cy}) scale(${1 + k * 0.9}) translate(${-cx} ${-cy})` : '');
     });
-    if (auto) {
-      const u = (now - last) / 5200;
-      const pb = btns[1 - mode].querySelector('.hprog'); if (pb) pb.style.width = Math.min(100, u * 100) + '%';
-      btns[mode].querySelector('.hprog').style.width = '0';
-      if (u >= 1) show(1 - mode);
-    }
     requestAnimationFrame(tick);
   };
-  show(0);
-  if (!RM) requestAnimationFrame(tick);
+  set(0);
+  requestAnimationFrame(tick);
 })();
 
 // ---------- 01: endpoint rule vs learned heads ----------

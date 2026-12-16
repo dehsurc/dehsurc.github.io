@@ -556,3 +556,17 @@ h2{font-size:clamp(2.4rem,4.6vw,4.4rem)}
   .hcap b{font-size:20px;margin-bottom:4px}
 }
 @media (prefers-reduced-motion:reduce){.hs-ov,.hcap{transition:none}.hs-v [data-k]{animation:none}}
+
+/* hero timeline captions + scrub hint */
+.hscene-art{cursor:ew-resize;touch-action:pan-y}
+.hcap{opacity:0}
+.hcap.on{opacity:1}
+.hscene[data-mode] .hcap{transition:opacity .35s ease}
+.hcap:nth-child(1) b{color:var(--olvtag)}
+.hcap:nth-child(2) b{color:#fff}
+.hcap:nth-child(3) b{color:var(--acc)}
+.hscene[data-mode="0"] .hcap[data-k="1"],.hscene[data-mode="1"] .hcap[data-k="0"]{opacity:inherit}
+.hscene-hint{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);font-size:13px;font-weight:600;color:var(--ink2);background:rgba(32,38,49,.75);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;pointer-events:none;transition:opacity .3s}
+.hscene.manual .hscene-hint{opacity:0}
+.hs-ov{transition:none}
+@media (max-width:1000px){.hscene-hint{position:relative;left:auto;bottom:auto;transform:none;align-self:center}}
