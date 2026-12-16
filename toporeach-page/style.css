@@ -736,3 +736,15 @@ button.qv-l:not(.on){opacity:.4;text-decoration:line-through}
   .cam-F{grid-column:2;grid-row:1/4}.cam-FR{grid-column:3;grid-row:1}.cam-SR{grid-column:3;grid-row:2}.cam-RR{grid-column:3;grid-row:3}
   .qv-cam.cam-F{aspect-ratio:auto}
 }
+
+/* 04 result tiles: number first, label and gain underneath, four equal tiles, no empty top */
+.tiles{grid-template-columns:repeat(4,1fr)}
+.tiles .tile{min-height:0;padding:26px 24px 22px;background:var(--bg)}
+.tiles .tile b{margin:0;color:#fff}
+.tcap{margin:14px 0 0;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.tcap strong{font-family:var(--disp);font-weight:600;font-size:20px;color:var(--ink)}
+.tcap i{font-size:15px;color:var(--mute)}
+.tgain{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.tgain em{font-style:normal;color:var(--acc);font-weight:700}
+@media (max-width:900px){.tiles{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.tiles .tile{padding:18px 14px 16px}.tcap{gap:6px}.tcap strong{font-size:16px}.tcap i{font-size:13px}.tgain{font-size:12.5px}}
