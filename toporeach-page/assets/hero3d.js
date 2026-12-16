@@ -136,11 +136,14 @@
   for (const ln of lanes) {
     const st = [ln.end[0] - ln.dir[0] * (FAR - 12), ln.end[1] - ln.dir[1] * (FAR - 12)];
     const r = ribbon(line(st, ln.end), 0.22, C.lane, 0.04, 0.32); faint.add(r);
-    const h = ribbon(line(st, ln.end), LW * 0.92, 0xffffff, 0.05, 0); h.userData.lane = ln; h.material.visible = false; world.add(h); hits.push(h);
+    const h = ribbon(line(st, ln.end), LW * 0.92, 0xffffff, 0.05, 0); h.userData = { key: ln.id, a: st, b: ln.end }; h.material.visible = false; world.add(h); hits.push(h);
   }
   for (const s of ['N', 'S', 'E', 'W']) for (let i = 0; i < nOut(s); i++) {
     const p = outStart(s, i), d = outDir(s);
-    faint.add(ribbon(line(p, [p[0] + d[0] * (FAR - 12), p[1] + d[1] * (FAR - 12)]), 0.22, C.lane, 0.04, 0.32));
+    const q = [p[0] + d[0] * (FAR - 12), p[1] + d[1] * (FAR - 12)];
+    faint.add(ribbon(line(p, q), 0.22, C.lane, 0.04, 0.32));
+    // outgoing lanes are clickable too: they show the entry lanes that reach them
+    const h = ribbon(line(p, q), LW * 0.92, 0xffffff, 0.05, 0); h.userData = { key: '>' + s + i, a: p, b: q }; h.material.visible = false; world.add(h); hits.push(h);
   }
 
   // the featured lane's overlays are rebuilt whenever the featured lane changes
@@ -185,34 +188,41 @@
       t.m.rotateZ(Math.atan2(b.y - a.y, (b.x - a.x) * cam.aspect) - Math.PI / 2);
     }
   };
-  function feature(id) {
-    const ln = lanes.find(l => l.id === id); if (!ln || (F && F.ln === ln)) return;
+  // key 'S0' features an incoming lane and the exits it reaches; key '>N1' features an outgoing lane and the entries that reach it
+  function feature(key) {
+    if (F && F.key === key) return;
+    let pairs;
+    if (key[0] === '>') { const es = key[1], ei = +key.slice(2); pairs = lanes.filter(l => l.conn.some(([s2, i2]) => s2 === es && i2 === ei)).map(ln => ({ ln, s: es, i: ei })); }
+    else { const ln = lanes.find(l => l.id === key); if (!ln) return; pairs = ln.conn.map(([s2, i2]) => ({ ln, s: s2, i: i2 })); }
+    if (!pairs.length) return;
     overlay.clear();
-    const o = { ln, v: new T.Group(), r: new T.Group(), keep: new T.Group(), arcs: [], exits: [], tips: [] };
-    // entry lane in blue, its exits in green
-    const st = [ln.end[0] - ln.dir[0] * (FAR - 12), ln.end[1] - ln.dir[1] * (FAR - 12)];
-    o.keep.add(ribbon(line(st, ln.end), 0.75, C.entry, 0.1));
-    o.keep.add(disc(ln.end, C.entry));
-    // entry loops: the one towards the leftmost exit leans left, the next one right
-    const turn = ([s, i]) => { const q = outStart(s, i); return ln.dir[0] * (q[1] - ln.end[1]) - ln.dir[1] * (q[0] - ln.end[0]); };
-    const order = ln.conn.map(turn).map((v, k, a) => a.filter(u => u > v).length);
-    for (const [ci, [s, i]] of ln.conn.entries()) {
-      const lat = ln.conn.length > 1 ? (((ln.conn.length - 1) / 2) - order[ci]) * 3.6 : 0;
-      const p = outStart(s, i), d = outDir(s), q = [p[0] + d[0] * 22, p[1] + d[1] * 22];
-      o.keep.add(ribbon(line(p, q), 0.75, C.exit, 0.1));
-      o.keep.add(arrowHead(V(q[0], q[1]), d, 1.6, C.exit, 0.11));
-      o.keep.add(disc(p, C.exit));
-      o.exits.push(p);
-      // OpenLane-V2: centerline through the intersection, endpoints touching, with the 3 m range of the endpoint rule
-      const c = bez(ln.end, ln.dir, p, d, 48, 0);
-      const pts = c.getPoints(48).map(v => V(v.x, v.y, 0.08));
-      o.v.add(ribbon(pts, 0.55, C.pink, 0.08));
-      // OLv2: the endpoint rule links entry lane -> centerline -> exit lane where they touch
+    const o = { key, v: new T.Group(), r: new T.Group(), keep: new T.Group(), arcs: [], tips: [] };
+    const ends = new Map();                       // every endpoint once, for the discs and the 3 m ranges
+    pairs.forEach(P => { P.p = outStart(P.s, P.i); P.d = outDir(P.s); P.c = bez(P.ln.end, P.ln.dir, P.p, P.d, 48, 0); });
+    // entry lanes in blue, exits in green
+    for (const ln of new Set(pairs.map(P => P.ln))) {
+      const st = [ln.end[0] - ln.dir[0] * (FAR - 12), ln.end[1] - ln.dir[1] * (FAR - 12)];
+      o.keep.add(ribbon(line(st, ln.end), 0.75, C.entry, 0.1)); o.keep.add(disc(ln.end, C.entry)); ends.set(ln.end.join(), ln.end);
+    }
+    for (const P of pairs) {
+      if (ends.has(P.p.join())) continue;
+      const q = [P.p[0] + P.d[0] * 22, P.p[1] + P.d[1] * 22];
+      o.keep.add(ribbon(line(P.p, q), 0.75, C.exit, 0.1)); o.keep.add(arrowHead(V(q[0], q[1]), P.d, 1.6, C.exit, 0.11)); o.keep.add(disc(P.p, C.exit)); ends.set(P.p.join(), P.p);
+    }
+    // loops sharing one endpoint fan apart: leftmost leans left
+    const fan = (group, val) => { const vs = group.map(val); return group.map((_, k) => group.length > 1 ? (((group.length - 1) / 2) - vs.filter(u => u > vs[k]).length) * 3.6 : 0); };
+    const byKey = (f) => { const m = new Map(); pairs.forEach(P => { const k = f(P); if (!m.has(k)) m.set(k, []); m.get(k).push(P); }); return [...m.values()]; };
+    byKey(P => P.ln.id).forEach(g => fan(g, P => P.ln.dir[0] * (P.p[1] - P.ln.end[1]) - P.ln.dir[1] * (P.p[0] - P.ln.end[0])).forEach((l, k) => { g[k].latIn = l; }));
+    byKey(P => P.s + P.i).forEach(g => fan(g, P => { const di = dirOf(P.c.getPointAt(0.88), P.c.getPointAt(1)); return di.x * (P.ln.end[1] - P.p[1]) - di.y * (P.ln.end[0] - P.p[0]); }).forEach((l, k) => { g[k].latOut = l; }));
+    for (const P of pairs) {
+      const { ln, p, d, c } = P;
+      // OpenLane-V2: centerline through the intersection, endpoints touching
+      o.v.add(ribbon(c.getPoints(48).map(v => V(v.x, v.y, 0.08)), 0.55, C.pink, 0.08));
+      // the endpoint rule links entry lane -> centerline -> exit lane where they touch
       const c0 = c.getPointAt(0), c1 = c.getPointAt(1);
-      o.v.add(link(hop(c0, V(ln.dir[0], ln.dir[1]), dirOf(c0, c.getPointAt(0.12)), lat), 13, o, 0.7, 0.7).all);   // entry lane end -> centerline start
-      o.v.add(link(hop(c1, dirOf(c.getPointAt(0.88), c1), V(d[0], d[1])), 13, o, 0.7, 0.7).all);              // centerline end -> exit lane start
-      // OLR: a raised link from the entry lane straight to the exit
-      // a plain arc over the straight line between the two endpoints, as in the teaser
+      o.v.add(link(hop(c0, V(ln.dir[0], ln.dir[1]), dirOf(c0, c.getPointAt(0.12)), P.latIn), 13, o, 0.7, 0.7).all);
+      o.v.add(link(hop(c1, dirOf(c.getPointAt(0.88), c1), V(d[0], d[1]), P.latOut), 13, o, 0.7, 0.7).all);
+      // OLR: a plain raised arc over the straight line between the two endpoints, as in the teaser
       const span = Math.hypot(p[0] - ln.end[0], p[1] - ln.end[1]), H = Math.min(8, 0.32 * span);
       const lifted = new T.CatmullRomCurve3(Array.from({ length: 49 }, (_, k) => { const t = k / 48; return V(ln.end[0] + (p[0] - ln.end[0]) * t, ln.end[1] + (p[1] - ln.end[1]) * t, 0.3 + Math.sin(Math.PI * t) * H); }));
       const L = link(lifted, 22, o, 0.9);
@@ -224,16 +234,17 @@
       burst.position.set(p[0], p[1], 0.3); o.r.add(burst);
       o.arcs.push({ curve: lifted, tube: L.g, glow, head, burst, tipM: L.tip, t0: -1 });
     }
-    for (const p of [ln.end, ...o.exits]) {
+    for (const q of ends.values()) {
       const ring = new T.Mesh(new T.CircleGeometry(3, 48), flat(C.range, { opacity: 0.28, depthWrite: false }));
-      ring.position.set(p[0], p[1], 0.07); o.v.add(ring);
+      ring.position.set(q[0], q[1], 0.07); o.v.add(ring);
       const rim = new T.Mesh(new T.RingGeometry(2.9, 3.05, 48), flat(0xa98cff, { opacity: 0.9, depthWrite: false }));
-      rim.position.set(p[0], p[1], 0.075); o.v.add(rim);
+      rim.position.set(q[0], q[1], 0.075); o.v.add(rim);
     }
     overlay.add(o.keep, o.v, o.r);
-    car.position.set(ln.end[0] - ln.dir[0] * 10, ln.end[1] - ln.dir[1] * 10, 0);
-    car.rotation.z = Math.atan2(ln.dir[1], ln.dir[0]) - Math.PI / 2;
-    F = o; apply(p);
+    const ln0 = pairs[0].ln;
+    car.position.set(ln0.end[0] - ln0.dir[0] * 10, ln0.end[1] - ln0.dir[1] * 10, 0);
+    car.rotation.z = Math.atan2(ln0.dir[1], ln0.dir[0]) - Math.PI / 2;
+    F = o; root.dataset.lane = key; apply(p);
   }
 
   // ---------- stages ----------
@@ -247,7 +258,8 @@
     const dimK = 0.45 * ss(0.5, 0.62, p);
     for (const m of dimmable) m.traverse(o => { if (o.material && o.material.color) { o.material.userData.c0 ??= o.material.color.clone(); o.material.color.copy(o.material.userData.c0).lerp(new T.Color(0x232a37), dimK); } });
     F.arcs.forEach((a, i) => {
-      const u = ss(0.5 + i * 0.18, 0.82 + i * 0.18, p);
+      const n = F.arcs.length, st = n > 1 ? Math.min(0.18, 0.18 * 2 / n) : 0, len = 1 - 0.5 - st * (n - 1);
+      const u = ss(0.5 + i * st, 0.5 + i * st + len, p);
       a.tube.children.forEach(d => { d.visible = d.userData.u <= u + 1e-6; });
       a.glow.visible = u > 0; a.glow.geometry.setDrawRange(0, Math.floor(u * 120) * 48);
       a.tipM.visible = u >= 0.98;
@@ -293,25 +305,25 @@
     hits.forEach(x => { x.material.visible = true; });
     const h = ray.intersectObjects(hits, false)[0];
     hits.forEach(x => { x.material.visible = false; });
-    return h ? h.object.userData.lane : null;
+    return h ? h.object.userData : null;
   };
   // the lane under the pointer gets a soft white band so it reads as clickable
   let hov = null, hovId = null;
-  const setHover = ln => {
-    const id = ln && (!F || F.ln !== ln) ? ln.id : null; if (id === hovId) return; hovId = id;
+  const setHover = u => {
+    const id = u && (!F || F.key !== u.key) ? u.key : null; if (id === hovId) return; hovId = id;
     if (hov) { world.remove(hov); hov.geometry.dispose(); hov = null; }
-    if (ln && id) { const st = [ln.end[0] - ln.dir[0] * (FAR - 12), ln.end[1] - ln.dir[1] * (FAR - 12)]; hov = ribbon(line(st, ln.end), LW * 0.8, 0xffffff, 0.06, 0.14); world.add(hov); }
+    if (id) { hov = ribbon(line(u.a, u.b), LW * 0.8, 0xffffff, 0.06, 0.14); world.add(hov); }
   };
-  el_.addEventListener('pointermove', e => { const ln = pick(e); el_.style.cursor = ln ? 'pointer' : ''; setHover(ln); });
+  el_.addEventListener('pointermove', e => { const u = pick(e); el_.style.cursor = u ? 'pointer' : ''; setHover(u); });
   el_.addEventListener('pointerleave', () => { el_.style.cursor = ''; setHover(null); });
   let down = null;
   el_.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   el_.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
-    const ln = pick(e); if (!ln || (F && F.ln === ln)) return;
-    feature(ln.id); setHover(null); root.classList.add('picked');
+    const u = pick(e); if (!u || (F && F.key === u.key)) return;
+    feature(u.key); setHover(null); root.classList.add('picked');
     // on the OLR stage the new lane's links are drawn again
-    if (stage === 2 && !tween) { apply(0.5); queue = []; tween = { from: 0.5, to: 1, t: performance.now(), d: 1500 }; }
+    if (stage === 2) { queue = []; apply(0.5); tween = { from: 0.5, to: 1, t: performance.now(), d: 1700 }; }
   });
 
   // ---------- size and loop ----------
