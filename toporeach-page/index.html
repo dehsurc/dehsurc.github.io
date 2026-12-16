@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Gelasio:ital,wght@1,400&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1216m">
+<link rel="stylesheet" href="style.css?v=1216n">
 </head>
 <body>
 
@@ -58,11 +58,15 @@
       <p class="hcap"><b>Remove the centerlines</b> OLR drops the centerlines inside the intersection. The entry lane and its exits no longer touch.</p>
       <p class="hcap"><b>OLR</b> Each entry lane links directly to the exit lanes it can reach.</p>
     </div>
-    <p class="hscene-hint">Drag across the scene</p>
-    <div class="hseg" role="tablist" aria-label="Annotation">
-      <button class="on" data-k="0" role="tab" aria-selected="true">OpenLane-V2<span class="hprog"></span></button>
-      <button data-k="1" role="tab" aria-selected="false">OLR<span class="hprog"></span></button>
+    <div class="htrack">
+      <div class="htrack-bar" role="slider" tabindex="0" aria-label="From OpenLane-V2 to OLR" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="htrack-fill"></span><span class="htrack-thumb"></span></div>
+      <div class="htrack-stops">
+        <button data-p="0">OpenLane-V2</button>
+        <button data-p="0.48">Remove the centerlines</button>
+        <button data-p="1">OLR</button>
+      </div>
     </div>
+  </div>
   </div>
 </section>
 
@@ -331,10 +335,10 @@
   <div class="foot-links"><a href="https://arxiv.org/pdf/2611.41044" target="_blank" rel="noopener">Paper</a><a href="#top">Back to top</a></div>
 </footer>
 
-<script src="assets/hero_scene.js?v=1216m"></script>
-<script src="assets/rule_demo.js?v=1216m"></script>
-<script src="assets/olr_scoring.js?v=1216m"></script>
-<script src="assets/pr_curves.js?v=1216m"></script>
-<script src="main.js?v=1216m"></script>
+<script src="assets/hero_scene.js?v=1216n"></script>
+<script src="assets/rule_demo.js?v=1216n"></script>
+<script src="assets/olr_scoring.js?v=1216n"></script>
+<script src="assets/pr_curves.js?v=1216n"></script>
+<script src="main.js?v=1216n"></script>
 </body>
 </html>

@@ -26,7 +26,9 @@
   const pulses = GUIDE.r.map(d => { const p = mk('path', { d, fill: 'none', stroke: 'none' }, pg); return { p, n: p.getTotalLength(),
     glow: mk('circle', { r: 26, fill: 'rgba(248,152,64,.55)', opacity: 0 }, pg), dot: mk('circle', { r: 10, fill: '#fff', opacity: 0 }, pg) }; });
   const flashes = [[484, 378, 60, 34], [984, 298, 70, 40]].map(([cx, cy, rx, ry]) => mk('ellipse', { cx, cy, rx, ry, fill: 'none', stroke: '#fff', 'stroke-width': 5, opacity: 0 }, pg));
-  const caps = [...root.querySelectorAll('.hcap')], btns = [...root.querySelectorAll('.hseg button')];
+  const caps = [...root.querySelectorAll('.hcap')];
+  const bar = root.querySelector('.htrack-bar'), fill = root.querySelector('.htrack-fill'), thumb = root.querySelector('.htrack-thumb');
+  const stops = [...root.querySelectorAll('.htrack-stops button')];
 
   // one timeline, p in [0, 1]: centerlines erased (0-.4), empty intersection (.4-.55), links drawn (.55-.95)
   let p = 0;
@@ -42,7 +44,9 @@
     const k = p < 0.25 ? 0 : p < 0.55 ? 1 : 2;
     caps.forEach((c, i) => c.classList.toggle('on', i === k));
     root.dataset.mode = p >= 0.55 ? 1 : 0;
-    btns.forEach((b, i) => { const on = i === (p >= 0.55 ? 1 : 0); b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    fill.style.width = (p * 100) + '%'; thumb.style.left = (p * 100) + '%';
+    bar.setAttribute('aria-valuenow', Math.round(p * 100));
+    stops.forEach((b, i) => b.classList.toggle('on', i === k));
   };
 
   // autoplay until the visitor drags or clicks; dragging across the scene scrubs the timeline
@@ -50,13 +54,19 @@
   const PLAN = [[1.6, 0, 0], [2.8, 0, 1], [3.4, 1, 1], [1.8, 1, 0]];
   const planP = t => { let s = 0; for (const [d, a, b] of PLAN) { if (t < s + d) { const u = (t - s) / d; return a + (b - a) * (u * u * (3 - 2 * u)); } s += d; } return 0; };
   const total = PLAN.reduce((s, x) => s + x[0], 0);
-  const art = root.querySelector('.hscene-art');
+  // the track under the scene: drag the thumb, click a stage, or use the arrow keys
   let drag = false;
-  const fromX = x => { const r = art.getBoundingClientRect(); set((x - r.left - r.width * 0.15) / (r.width * 0.7)); };
-  art.addEventListener('pointerdown', e => { drag = true; mode = 'idle'; tween = null; root.classList.add('manual'); art.setPointerCapture(e.pointerId); fromX(e.clientX); });
-  art.addEventListener('pointermove', e => { if (drag) fromX(e.clientX); });
-  ['pointerup', 'pointercancel'].forEach(t => art.addEventListener(t, () => { drag = false; }));
-  btns.forEach((b, i) => b.addEventListener('click', () => { mode = 'idle'; root.classList.add('manual'); tween = { from: p, to: i, t: performance.now(), d: RM ? 1 : (i ? 2600 : 1400) }; }));
+  const stop = () => { mode = 'idle'; tween = null; root.classList.add('manual'); };
+  const go = to => { stop(); tween = { from: p, to, t: performance.now(), d: RM ? 1 : 600 + 2000 * Math.abs(to - p) }; };
+  const fromX = x => { const r = bar.getBoundingClientRect(); set((x - r.left) / r.width); };
+  bar.addEventListener('pointerdown', e => { drag = true; stop(); bar.setPointerCapture(e.pointerId); fromX(e.clientX); });
+  bar.addEventListener('pointermove', e => { if (drag) fromX(e.clientX); });
+  ['pointerup', 'pointercancel'].forEach(t => bar.addEventListener(t, () => { drag = false; }));
+  bar.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); go(p < 0.25 ? 0.48 : 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); go(p > 0.75 ? 0.48 : 0); }
+  });
+  stops.forEach(b => b.addEventListener('click', () => go(+b.dataset.p)));
   const tick = now => {
     if (mode === 'auto') set(planP(((now - t0) / 1000) % total));
     if (tween) { const u = clamp((now - tween.t) / tween.d); set(tween.from + (tween.to - tween.from) * (u * u * (3 - 2 * u))); if (u >= 1) tween = null; }
