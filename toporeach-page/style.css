@@ -485,3 +485,6 @@ h2{font-size:clamp(2.4rem,4.6vw,4.4rem)}
   .bar{padding:0 6px 0 18px;gap:18px;top:12px}
   .num{font-size:44px;margin-bottom:10px}
 }
+
+/* italic accent on paper: same hue as the band italic (#a9c4e8), dark enough for paper */
+:root{--acc:#4a6fa5}
