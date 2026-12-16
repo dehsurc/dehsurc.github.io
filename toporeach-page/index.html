@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Gelasio:ital,wght@1,400&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1216c">
+<link rel="stylesheet" href="style.css?v=1216d">
 </head>
 <body>
 
@@ -198,26 +198,45 @@
     <img src="assets/architecture.webp" width="2400" height="857" loading="lazy" decoding="async" alt="Overview of TopoReach.">
   </figure>
   <div class="cards four">
-    <article class="card">
+    <article class="card" data-abl="1">
       <p class="step">01</p>
       <h3>End-Aware Point Refinement</h3>
       <p>Samples bird's-eye-view features along each lane and beyond its ends, where connections attach and detected lanes are least accurate.</p>
+      <p class="gain"><b>+3.3</b> DET<sub>l</sub></p>
     </article>
-    <article class="card">
+    <article class="card" data-abl="2">
       <p class="step">02</p>
       <h3>Relative-Pose Pair Head</h3>
       <p>Scores each candidate connection from the features and relative pose of its two lanes, trained to choose among competing exits.</p>
+      <p class="gain"><b>+14.1</b> TOP<sub>ll</sub></p>
     </article>
-    <article class="card">
+    <article class="card" data-abl="3">
       <p class="step">03</p>
       <h3>Topology-Preserving Assignment</h3>
       <p>Keeps the lanes that carry connections matched, since a connection is scored only between matched lanes.</p>
+      <p class="gain"><b>+4.6</b> TOP<sub>ll</sub></p>
     </article>
-    <article class="card">
+    <article class="card" data-abl="4">
       <p class="step">04</p>
       <h3>Approach-Guided TE Association</h3>
       <p>Groups lanes into intersection approaches by the predicted connections and corrects lane–TE links per approach.</p>
+      <p class="gain"><b>+4.2</b> TOP<sub>lt</sub></p>
     </article>
+  </div>
+
+  <div class="panel abl" id="ablation">
+    <div class="panel-top">
+      <p class="demo-kicker">What each module adds</p>
+      <div class="seg" id="ablSeg">
+        <button class="on" data-m="3">TOP<sub>ll</sub></button>
+        <button data-m="0">OLS</button>
+        <button data-m="1">DET<sub>l</sub></button>
+        <button data-m="2">DET<sub>t</sub></button>
+        <button data-m="4">TOP<sub>lt</sub></button>
+      </div>
+    </div>
+    <div class="abl-rows" id="ablRows"></div>
+    <p class="abl-cap">Cumulative ablation on OLR subset_A val. Each row adds one component to the row above. The base detector shares our detector but uses the lane–lane head of TopoNet.</p>
   </div>
 </section>
 
@@ -240,8 +259,9 @@
       <div class="seg" id="subSeg">
         <button class="on" data-sub="A">subset_A</button>
         <button data-sub="B">subset_B</button>
+        <button data-sub="V">OpenLane-V2</button>
       </div>
-      <p class="small">Best in bold, second underlined. Shaded: TOP<sub>ll</sub>, the metric OLR redefines</p>
+      <p class="small" id="resNote">Best in bold, second underlined. Shaded: TOP<sub>ll</sub>, the metric OLR redefines</p>
     </div>
     <div class="tablewrap"><table class="res" id="resTable"></table></div>
   </div>
@@ -307,9 +327,9 @@
   <div class="foot-links"><a href="https://arxiv.org/pdf/2611.41044" target="_blank" rel="noopener">Paper</a><a href="#top">Back to top</a></div>
 </footer>
 
-<script src="assets/rule_demo.js?v=1216c"></script>
-<script src="assets/olr_scoring.js?v=1216c"></script>
-<script src="assets/pr_curves.js?v=1216c"></script>
-<script src="main.js?v=1216c"></script>
+<script src="assets/rule_demo.js?v=1216d"></script>
+<script src="assets/olr_scoring.js?v=1216d"></script>
+<script src="assets/pr_curves.js?v=1216d"></script>
+<script src="main.js?v=1216d"></script>
 </body>
 </html>

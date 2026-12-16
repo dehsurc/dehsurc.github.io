@@ -74,6 +74,20 @@ const RES = {
       ['TopoPoint', "NeurIPS'25", 46.3, 27.4, 60.5, 22.7, 24.5],
       ['CoPo', "KDD'26", 47.5, 31.3, 59.8, 24.3, 24.7],
       ['TopoReach (Ours)', '—', 51.4, 33.1, 62.8, 32.0, 28.2]],
+  V: [['TopoNet', "arXiv'23", 39.8, 28.6, 48.6, 10.9, 23.9],
+      ['TopoMLP', "ICLR'24", 44.1, 28.5, 49.5, 21.7, 26.9],
+      ['TopoLogic', "NeurIPS'24", 44.1, 29.9, 47.2, 24.0, 25.3],
+      ['TopoFG', "AAAI'26", 46.5, 32.3, 48.1, 28.3, 27.5],
+      ['TopoPoint', "NeurIPS'25", 48.0, 30.3, 54.9, 27.6, 29.3],
+      ['CoPo', "KDD'26", 47.8, 32.1, 48.6, 29.2, 32.2],
+      ['TopoHR<sup>†</sup>', "CVPR'26", 49.9, 36.1, 48.3, 31.8, 34.6],
+      ['TopoCurve<sup>†</sup>', "NeurIPS'26", 50.6, 33.9, 55.6, 30.7, 33.0],
+      ['TopoReach (Ours)', '—', 50.9, 32.4, 53.6, 32.3, 36.9]],
+};
+const RES_NOTE = {
+  A: 'OLR subset_A val. Best in bold, second underlined. Shaded: TOP<sub>ll</sub>, the metric OLR redefines',
+  B: 'OLR subset_B val. Best in bold, second underlined. Shaded: TOP<sub>ll</sub>, the metric OLR redefines',
+  V: 'OpenLane-V2 subset_A val, where connections are defined by proximity. Best in bold, second underlined. <sup>†</sup>Numbers from their papers',
 };
 (() => {
   const t = document.getElementById('resTable');
@@ -83,13 +97,15 @@ const RES = {
     const rows = RES[s];
     const rank = c => [...new Set(rows.map(r => r[c]))].sort((a, b) => b - a);
     const ranks = [2, 3, 4, 5, 6].map(rank);
-    t.innerHTML = head + rows.map((r, ri) => `<tr class="${ri === rows.length - 1 ? 'ours' : ''}">` +
+    const note = document.getElementById('resNote');
+    if (note) note.innerHTML = RES_NOTE[s];
+    t.innerHTML = (s === 'V' ? head.replace(' class="g"', '') : head) + rows.map((r, ri) => `<tr class="${ri === rows.length - 1 ? 'ours' : ''}">` +
       r.map((v, c) => {
         if (c < 2) return `<td>${v}</td>`;
         const rk = ranks[c - 2];
         const txt = v.toFixed(1);
         const cell = v === rk[0] ? `<b>${txt}</b>` : v === rk[1] ? `<u>${txt}</u>` : txt;
-        return `<td class="${c === 5 ? 'g' : ''}">${cell}</td>`;
+        return `<td class="${c === 5 && s !== 'V' ? 'g' : ''}">${cell}</td>`;
       }).join('') + '</tr>').join('');
   };
   document.querySelectorAll('#subSeg button').forEach(b => b.addEventListener('click', () => {
@@ -289,4 +305,40 @@ const RES = {
   };
   const leave = () => { cross.style.opacity = 0; tip.style.opacity = 0; D.methods.forEach(m => hp[m.key].style.opacity = 0); };
   svg.addEventListener('mousemove', move); svg.addEventListener('mouseleave', leave);
+})();
+
+// ---------- 03: cumulative ablation ----------
+(() => {
+  const box = document.getElementById('ablRows');
+  if (!box) return;
+  // [label, OLS, DET_l, DET_t, TOP_ll, TOP_lt] from the paper's ablation table (OLR subset_A val)
+  const ROWS = [['Base detector', 43.5, 29.9, 53.7, 12.7, 30.1],
+                ['+ End-Aware Point Refinement', 45.0, 33.2, 53.4, 13.9, 31.7],
+                ['+ Relative-Pose Pair Head', 49.0, 32.9, 53.8, 28.0, 32.0],
+                ['+ Topology-Preserving Assignment', 50.6, 33.8, 54.1, 32.6, 33.1],
+                ['+ Approach-Guided TE Association', 51.4, 33.7, 53.6, 32.7, 37.3]];
+  let m = 3, hot = -1;
+  const draw = () => {
+    const vals = ROWS.map(r => r[m + 1]);
+    const max = Math.max(...vals) * 1.12;
+    const deltas = vals.map((v, i) => i ? v - vals[i - 1] : 0);
+    const top = deltas.indexOf(Math.max(...deltas));
+    box.innerHTML = ROWS.map((r, i) => {
+      const d = deltas[i];
+      const ds = i ? `<span class="abl-d${d > 0.05 ? ' up' : ''}">${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}</span>` : '<span class="abl-d"></span>';
+      return `<div class="abl-row${i === top && deltas[i] > 0.05 ? ' top' : ''}${i === hot ? ' hot' : ''}" data-i="${i}">
+        <span class="abl-l">${r[0]}</span>
+        <span class="abl-t"><span class="abl-f" style="width:${(vals[i] / max * 100).toFixed(2)}%"></span></span>
+        <span class="abl-v">${vals[i].toFixed(1)}</span>${ds}</div>`;
+    }).join('');
+  };
+  const setM = k => { m = k; document.querySelectorAll('#ablSeg button').forEach(b => b.classList.toggle('on', +b.dataset.m === k)); draw(); };
+  document.querySelectorAll('#ablSeg button').forEach(b => b.addEventListener('click', () => setM(+b.dataset.m)));
+  const CARD_M = { 1: 1, 2: 3, 3: 3, 4: 4 };
+  document.querySelectorAll('.card[data-abl]').forEach(c => {
+    const i = +c.dataset.abl;
+    c.addEventListener('mouseenter', () => { hot = i; setM(CARD_M[i]); });
+    c.addEventListener('mouseleave', () => { hot = -1; draw(); });
+  });
+  draw();
 })();
