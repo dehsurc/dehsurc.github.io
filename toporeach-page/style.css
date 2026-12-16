@@ -586,3 +586,16 @@ h2{font-size:clamp(2.4rem,4.6vw,4.4rem)}
 .htrack-stops button.on{color:#fff}
 .htrack-stops button:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
 @media (max-width:1000px){.htrack{position:relative;left:auto;bottom:auto;transform:none;width:100%;padding:12px 16px 10px}.htrack-stops button{font-size:12px}}
+
+/* discrete stages on the hero track */
+.htrack-fill,.htrack-thumb{transition:left .35s cubic-bezier(.4,0,.2,1),width .35s cubic-bezier(.4,0,.2,1)}
+.htrack-bar::after{content:"";position:absolute;left:0;right:0;top:50%;height:10px;transform:translateY(-50%);pointer-events:none;
+  background:radial-gradient(circle,rgba(255,255,255,.75) 4px,transparent 4.5px) 0 50%/10px 10px no-repeat,radial-gradient(circle,rgba(255,255,255,.75) 4px,transparent 4.5px) 50% 50%/10px 10px no-repeat,radial-gradient(circle,rgba(255,255,255,.75) 4px,transparent 4.5px) 100% 50%/10px 10px no-repeat}
+.htrack-thumb{z-index:1}
+.htrack-stops{display:grid;grid-template-columns:1fr 1fr 1fr}
+.htrack-stops button:nth-child(1){justify-self:start}
+.htrack-stops button:nth-child(2){justify-self:center}
+.htrack-stops button:nth-child(3){justify-self:end}
+@media (prefers-reduced-motion:reduce){.htrack-fill,.htrack-thumb{transition:none}}
+/* keep the track above the fold: top right of the scene, beside the captions */
+@media (min-width:1001px){.htrack{left:auto;right:0;bottom:auto;top:20px;transform:none;width:min(520px,44%)}}

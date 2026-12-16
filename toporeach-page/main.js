@@ -44,32 +44,38 @@
     const k = p < 0.25 ? 0 : p < 0.55 ? 1 : 2;
     caps.forEach((c, i) => c.classList.toggle('on', i === k));
     root.dataset.mode = p >= 0.55 ? 1 : 0;
-    fill.style.width = (p * 100) + '%'; thumb.style.left = (p * 100) + '%';
-    bar.setAttribute('aria-valuenow', Math.round(p * 100));
     stops.forEach((b, i) => b.classList.toggle('on', i === k));
   };
 
-  // autoplay until the visitor drags or clicks; dragging across the scene scrubs the timeline
-  let mode = RM ? 'idle' : 'auto', t0 = performance.now(), tween = null;
-  const PLAN = [[1.6, 0, 0], [2.8, 0, 1], [3.4, 1, 1], [1.8, 1, 0]];
-  const planP = t => { let s = 0; for (const [d, a, b] of PLAN) { if (t < s + d) { const u = (t - s) / d; return a + (b - a) * (u * u * (3 - 2 * u)); } s += d; } return 0; };
-  const total = PLAN.reduce((s, x) => s + x[0], 0);
-  // the track under the scene: drag the thumb, click a stage, or use the arrow keys
+  // three discrete stages; moving between them plays the animation
+  const STAGE = [0, 0.48, 1];
+  let stage = 0, mode = RM ? 'idle' : 'auto', tween = null, next = performance.now() + 2200;
+  const mark = i => {
+    stage = i;
+    fill.style.width = (i * 50) + '%'; thumb.style.left = (i * 50) + '%';
+    bar.setAttribute('aria-valuenow', i); bar.setAttribute('aria-valuetext', stops[i].textContent);
+  };
+  const go = (i, user) => {
+    if (user) { mode = 'idle'; root.classList.add('manual'); }
+    if (i === stage && !tween) return;
+    mark(i);
+    tween = { from: p, to: STAGE[i], t: performance.now(), d: RM ? 1 : 500 + 1800 * Math.abs(STAGE[i] - p) };
+  };
+  bar.setAttribute('aria-valuemax', 2);
   let drag = false;
-  const stop = () => { mode = 'idle'; tween = null; root.classList.add('manual'); };
-  const go = to => { stop(); tween = { from: p, to, t: performance.now(), d: RM ? 1 : 600 + 2000 * Math.abs(to - p) }; };
-  const fromX = x => { const r = bar.getBoundingClientRect(); set((x - r.left) / r.width); };
-  bar.addEventListener('pointerdown', e => { drag = true; stop(); bar.setPointerCapture(e.pointerId); fromX(e.clientX); });
-  bar.addEventListener('pointermove', e => { if (drag) fromX(e.clientX); });
+  const nearest = x => { const r = bar.getBoundingClientRect(); return Math.round(clamp((x - r.left) / r.width) * 2); };
+  bar.addEventListener('pointerdown', e => { drag = true; bar.setPointerCapture(e.pointerId); go(nearest(e.clientX), true); });
+  bar.addEventListener('pointermove', e => { if (drag) { const i = nearest(e.clientX); if (i !== stage) go(i, true); } });
   ['pointerup', 'pointercancel'].forEach(t => bar.addEventListener(t, () => { drag = false; }));
   bar.addEventListener('keydown', e => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); go(p < 0.25 ? 0.48 : 1); }
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); go(p > 0.75 ? 0.48 : 0); }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); go(Math.min(2, stage + 1), true); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); go(Math.max(0, stage - 1), true); }
   });
-  stops.forEach(b => b.addEventListener('click', () => go(+b.dataset.p)));
+  stops.forEach((b, i) => b.addEventListener('click', () => go(i, true)));
+  const HOLD = [2200, 1400, 3600];
   const tick = now => {
-    if (mode === 'auto') set(planP(((now - t0) / 1000) % total));
-    if (tween) { const u = clamp((now - tween.t) / tween.d); set(tween.from + (tween.to - tween.from) * (u * u * (3 - 2 * u))); if (u >= 1) tween = null; }
+    if (tween) { const u = clamp((now - tween.t) / tween.d); set(tween.from + (tween.to - tween.from) * (u * u * (3 - 2 * u))); if (u >= 1) { tween = null; next = now + HOLD[stage]; } }
+    else if (mode === 'auto' && now >= next) go((stage + 1) % 3);
     // pulses run while the links are fully drawn
     const t = now / 1000, live = p >= 0.95;
     pulses.forEach((o, i) => {
@@ -83,7 +89,7 @@
     });
     requestAnimationFrame(tick);
   };
-  set(0);
+  set(0); mark(0);
   requestAnimationFrame(tick);
 })();
 
