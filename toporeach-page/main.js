@@ -333,14 +333,19 @@ const RES_NOTE = {
     const vals = ROWS.map(r => r[m + 1]);
     const max = Math.max(...vals) * 1.12;
     const deltas = vals.map((v, i) => i ? v - vals[i - 1] : 0);
-    const top = deltas.indexOf(Math.max(...deltas));
     box.innerHTML = ROWS.map((r, i) => {
-      const d = deltas[i];
-      const ds = i ? `<span class="abl-d${d > 0.05 ? ' up' : ''}">${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}</span>` : '<span class="abl-d"></span>';
-      return `<div class="abl-row${i === top && deltas[i] > 0.05 ? ' top' : ''}${i === hot ? ' hot' : ''}" data-i="${i}">
+      const d = deltas[i], v = vals[i], pv = i ? vals[i - 1] : v;
+      const w = x => (x / max * 100).toFixed(2) + '%';
+      // grey = score before this module, blue = what this module adds, hatched = what it gives back
+      const base = Math.min(v, pv), gain = Math.max(0, v - pv), loss = Math.max(0, pv - v);
+      const bars = `<span class="abl-f" style="width:${w(base)}"></span>` +
+        (gain ? `<span class="abl-g" style="width:${w(gain)}"></span>` : '') +
+        (loss ? `<span class="abl-x" style="width:${w(loss)}"></span>` : '');
+      const ds = i ? `<span class="abl-d${d > 0.05 ? ' up' : d < -0.05 ? ' dn' : ''}">${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}</span>` : '<span class="abl-d"></span>';
+      return `<div class="abl-row${i === hot ? ' hot' : ''}" data-i="${i}">
         <span class="abl-l">${r[0]}</span>
-        <span class="abl-t"><span class="abl-f" style="width:${(vals[i] / max * 100).toFixed(2)}%"></span></span>
-        <span class="abl-v">${vals[i].toFixed(1)}</span>${ds}</div>`;
+        <span class="abl-t">${bars}</span>
+        <span class="abl-v">${v.toFixed(1)}</span>${ds}</div>`;
     }).join('');
   };
   const setM = k => { m = k; document.querySelectorAll('#ablSeg button').forEach(b => b.classList.toggle('on', +b.dataset.m === k)); draw(); };

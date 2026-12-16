@@ -499,16 +499,21 @@ h2{font-size:clamp(2.4rem,4.6vw,4.4rem)}
 .abl-row{display:grid;grid-template-columns:260px minmax(0,1fr) 52px 52px;align-items:center;gap:16px;font-variant-numeric:tabular-nums;border-radius:8px;padding:4px 8px;margin:0 -8px;transition:background .15s}
 .abl-row.hot{background:var(--hl2)}
 .abl-l{font-size:14.5px;color:var(--ink2)}
-.abl-t{height:22px;background:var(--track);border-radius:4px;overflow:hidden}
-.abl-f{display:block;height:100%;background:var(--faint);border-radius:4px;transition:width .45s ease}
-.abl-row.top .abl-f{background:var(--acc)}
+.abl-t{height:22px;background:var(--track);border-radius:4px;overflow:hidden;display:flex}
+.abl-f,.abl-g,.abl-x{display:block;height:100%;flex:none;transition:width .45s ease}
+.abl-f{background:var(--hover)}
+.abl-g{background:var(--acc)}
+.abl-x{background:repeating-linear-gradient(135deg,var(--hover) 0 3px,transparent 3px 6px)}
+.abl-d.dn{color:var(--mute)}
+.abl-legend{display:flex;gap:18px;font-size:13px;color:var(--mute);margin-top:14px}
+.abl-legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .abl-row:last-child .abl-l{color:var(--ink);font-weight:600}
 .abl-v{text-align:right;font-weight:600;color:var(--ink)}
 .abl-d{text-align:right;font-size:13.5px;color:var(--mute)}
 .abl-d.up{color:var(--acc);font-weight:600}
 .abl-cap{margin-top:22px;font-size:13px;color:var(--mute);line-height:1.55}
 @media (max-width:760px){.abl{padding:24px 18px}.abl-row{grid-template-columns:minmax(0,1fr) 44px 44px;row-gap:6px}.abl-l{grid-column:1/-1}.abl-t{grid-column:1}}
-@media (prefers-reduced-motion:reduce){.abl-f{transition:none}}
+@media (prefers-reduced-motion:reduce){.abl-f,.abl-g,.abl-x{transition:none}}
 
 /* hero scene: opaque renders in one image-sized box; its edges fade into the band, and the box clips as one so neither layer shows through */
 .compare{background:transparent;border:0;border-radius:0}
