@@ -524,3 +524,35 @@ h2{font-size:clamp(2.4rem,4.6vw,4.4rem)}
 .compare .scene .layer-box{position:absolute;inset:0}
 .compare .scene .layer-box.top{clip-path:inset(0 0 0 var(--clip,50%))}
 .compare .scene .layer{position:absolute;inset:0;width:100%;height:100%;left:0;top:0;transform:none;-webkit-mask-image:none;mask-image:none}
+
+/* hero: vector scene with OpenLane-V2 / OLR toggle */
+.hscene{position:relative;height:min(68vw,760px);margin-top:8px}
+.hscene-art{position:absolute;left:50%;top:0;height:100%;aspect-ratio:1500/1300;max-width:100%;transform:translateX(-50%);
+  -webkit-mask-image:linear-gradient(to right,transparent,rgba(0,0,0,.35) 7%,#000 20%,#000 80%,rgba(0,0,0,.35) 93%,transparent),linear-gradient(to bottom,transparent,rgba(0,0,0,.4) 5%,#000 14%,#000 86%,rgba(0,0,0,.4) 95%,transparent);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right,transparent,rgba(0,0,0,.35) 7%,#000 20%,#000 80%,rgba(0,0,0,.35) 93%,transparent),linear-gradient(to bottom,transparent,rgba(0,0,0,.4) 5%,#000 14%,#000 86%,rgba(0,0,0,.4) 95%,transparent);mask-composite:intersect}
+.hscene-art svg{display:block;width:100%;height:100%}
+.hs-ov{transition:opacity .55s ease}
+.hscene[data-mode="0"] .hs-r,.hscene[data-mode="1"] .hs-v{opacity:0}
+.hs-v [data-k="pfill"],.hs-v [data-k="pstroke"]{transform-box:fill-box;transform-origin:center;animation:hsBreath 2.6s ease-in-out infinite}
+@keyframes hsBreath{0%,100%{opacity:1}50%{opacity:.55}}
+.hscene-cap{position:absolute;left:0;top:28px;width:min(300px,30%)}
+.hcap{position:absolute;left:0;top:0;font-size:15px;line-height:1.55;color:var(--ink2);transition:opacity .45s ease}
+.hcap b{display:block;font-family:var(--disp);font-weight:700;font-size:26px;letter-spacing:-.025em;color:var(--ink);margin-bottom:8px}
+.hcap[data-k="0"] b{color:var(--olvtag)}
+.hcap[data-k="1"] b{color:var(--acc)}
+.hscene[data-mode="0"] .hcap[data-k="1"],.hscene[data-mode="1"] .hcap[data-k="0"]{opacity:0}
+.hseg{position:absolute;right:0;top:28px;display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(32,38,49,.72);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px)}
+.hseg button{position:relative;overflow:hidden;font:inherit;font-size:14px;font-weight:600;color:rgba(255,255,255,.66);background:none;border:0;border-radius:999px;padding:9px 18px;cursor:pointer}
+.hseg button:hover{color:#fff}
+.hseg button.on{background:#fff;color:#202631}
+.hseg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hprog{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--acc)}
+.hscene.manual .hprog{display:none}
+@media (max-width:1000px){
+  .hscene{height:auto;display:flex;flex-direction:column;gap:14px}
+  .hscene-art{position:relative;left:auto;transform:none;width:100%;height:auto;margin:0 auto}
+  .hseg{position:relative;right:auto;top:auto;align-self:center;order:-1}
+  .hscene-cap{position:relative;top:auto;width:100%;min-height:84px}
+  .hcap b{font-size:20px;margin-bottom:4px}
+}
+@media (prefers-reduced-motion:reduce){.hs-ov,.hcap{transition:none}.hs-v [data-k]{animation:none}}

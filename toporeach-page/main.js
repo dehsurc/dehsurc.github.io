@@ -1,27 +1,75 @@
-// ---------- hero compare slider ----------
+// ---------- hero: vector scene, OpenLane-V2 <-> OLR ----------
 (() => {
-  const el = document.getElementById('compare');
-  if (!el) return;
-  let drag = false;
-  const scene = el.querySelector('.scene'), top = el.querySelector('.layer-box.top');
-  let p = 50;
-  const clip = () => {
-    // the divider is placed in the frame, the clip in the image box
-    const r = el.getBoundingClientRect(), s = scene.getBoundingClientRect();
-    top.style.setProperty('--clip', (r.left + r.width * p / 100 - s.left) + 'px');
+  const root = document.getElementById('heroScene'), svg = document.getElementById('heroSvg'), S = window.HERO_SCENE;
+  if (!root || !svg || !S) return;
+  const NS = 'http://www.w3.org/2000/svg';
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mk = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+  // guide paths in scene pixels, fitted to the drawn connections
+  const GUIDE = { v: ['M736 720 C 790 520, 700 400, 486 376', 'M760 700 L 980 296'],
+                  r: ['M734 730 C 690 450, 560 230, 482 372', 'M740 730 C 760 450, 930 150, 984 296'] };
+  const defs = mk('defs', {}, svg);
+  const base = mk('g', { class: 'hs-base' }, svg); base.innerHTML = S.base;
+  const layer = {}, reveal = {};
+  for (const t of ['v', 'r']) {
+    const g = mk('g', { class: 'hs-ov hs-' + t }, svg); g.innerHTML = S[t];
+    // connection fill is revealed along its guide path; everything else fades
+    const m = mk('mask', { id: 'hsm-' + t, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 1500, height: 1300 }, defs);
+    reveal[t] = GUIDE[t].map(d => { const p = mk('path', { d, fill: 'none', stroke: '#fff', 'stroke-width': t === 'v' ? 48 : 70, 'stroke-linecap': 'round' }, m); const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = RM ? 0 : L; return { p, L }; });
+    const conn = g.querySelector(`[data-k="${t === 'v' ? 'pink' : 'orange'}"]`);
+    if (conn) conn.setAttribute('mask', `url(#hsm-${t})`);
+    layer[t] = g;
+  }
+  // travelling pulses along the connections
+  const pulses = { v: [], r: [] };
+  for (const t of ['v', 'r']) {
+    const g = mk('g', { class: 'hs-pulse hs-p' + t }, svg);
+    pulses[t] = GUIDE[t].map(d => { const p = mk('path', { d, fill: 'none', stroke: 'none' }, g); return { p, L: p.getTotalLength(),
+      glow: mk('circle', { r: 26, fill: t === 'v' ? 'rgba(248,136,128,.5)' : 'rgba(248,152,64,.55)', opacity: 0 }, g),
+      dot: mk('circle', { r: 10, fill: '#fff', opacity: 0 }, g) }; });
+  }
+  const ring = mk('ellipse', { cx: 984, cy: 298, rx: 70, ry: 40, fill: 'none', stroke: '#fff', 'stroke-width': 5, opacity: 0, class: 'hs-flash' }, svg);
+  const ring2 = mk('ellipse', { cx: 484, cy: 378, rx: 60, ry: 34, fill: 'none', stroke: '#fff', 'stroke-width': 5, opacity: 0, class: 'hs-flash' }, svg);
+
+  let mode = 0, t0 = performance.now(), auto = !RM, last = t0;
+  const btns = [...root.querySelectorAll('.hseg button')];
+  const show = k => {
+    mode = k; t0 = performance.now(); last = t0;
+    root.dataset.mode = k;
+    btns.forEach((b, i) => { b.classList.toggle('on', i === k); b.setAttribute('aria-selected', i === k); });
+    const t = k ? 'r' : 'v';
+    if (!RM) reveal[t].forEach(o => { o.p.style.transition = 'none'; o.p.style.strokeDashoffset = o.L; });
+    requestAnimationFrame(() => requestAnimationFrame(() => reveal[t].forEach((o, i) => {
+      o.p.style.transition = RM ? 'none' : `stroke-dashoffset ${k ? 1.1 : 0.9}s cubic-bezier(.4,0,.2,1) ${0.25 + i * (k ? 0.35 : 0.15)}s`;
+      o.p.style.strokeDashoffset = 0;
+    })));
   };
-  const set = x => {
-    const r = el.getBoundingClientRect();
-    p = Math.min(98, Math.max(2, (x - r.left) / r.width * 100));
-    el.style.setProperty('--pos', p + '%');
-    clip();
+  btns.forEach((b, i) => b.addEventListener('click', () => { auto = false; root.classList.add('manual'); show(i); }));
+  const put = (o, u) => {
+    if (u < 0 || u > 1) { o.dot.setAttribute('opacity', 0); o.glow.setAttribute('opacity', 0); return; }
+    const q = o.p.getPointAtLength(o.L * u), f = Math.min(1, u * 6, (1 - u) * 6);
+    for (const c of [o.dot, o.glow]) { c.setAttribute('cx', q.x); c.setAttribute('cy', q.y); c.setAttribute('opacity', f); }
   };
-  clip();
-  addEventListener('resize', clip);
-  if (window.ResizeObserver) new ResizeObserver(clip).observe(el);
-  el.addEventListener('pointerdown', e => { drag = true; el.classList.add('used'); el.setPointerCapture(e.pointerId); set(e.clientX); });
-  el.addEventListener('pointermove', e => { if (drag) set(e.clientX); });
-  ['pointerup', 'pointercancel'].forEach(t => el.addEventListener(t, () => { drag = false; }));
+  const tick = now => {
+    const t = (now - t0) / 1000;
+    pulses.v.forEach((o, i) => put(o, mode === 0 && t > 1.2 ? ((t - 1.2 + i * 0.6) % 2.2) / 1.5 : -1));
+    pulses.r.forEach((o, i) => put(o, mode === 1 && t > 1.8 ? ((t - 1.8 - i * 0.7) % 2.8 + 2.8) % 2.8 / 1.6 : -1));
+    [ring2, ring].forEach((r, i) => {
+      const k = mode === 1 ? (((t - 1.8 - i * 0.7) % 2.8 + 2.8) % 2.8) - 1.6 : -1;
+      const on = k > 0 && k < 0.7 && t > 1.8;
+      r.setAttribute('opacity', on ? (1 - k / 0.7) * 0.9 : 0);
+      r.setAttribute('transform', on ? `translate(${r.getAttribute('cx')} ${r.getAttribute('cy')}) scale(${1 + k * 0.9}) translate(${-r.getAttribute('cx')} ${-r.getAttribute('cy')})` : '');
+    });
+    if (auto) {
+      const u = (now - last) / 5200;
+      const pb = btns[1 - mode].querySelector('.hprog'); if (pb) pb.style.width = Math.min(100, u * 100) + '%';
+      btns[mode].querySelector('.hprog').style.width = '0';
+      if (u >= 1) show(1 - mode);
+    }
+    requestAnimationFrame(tick);
+  };
+  show(0);
+  if (!RM) requestAnimationFrame(tick);
 })();
 
 // ---------- 01: endpoint rule vs learned heads ----------
