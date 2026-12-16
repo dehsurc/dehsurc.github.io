@@ -165,8 +165,12 @@
     o.tips.push({ m: tip, curve, back });
     return { g: dashes, tip, all: g };
   }
-  const hop = (a, b) => { const m = a.clone().add(b).multiplyScalar(0.5); m.z = 4.2; return new T.QuadraticBezierCurve3(V(a.x, a.y, 0.3), m, V(b.x, b.y, 0.3)); };
-  const laneBack = (e, d) => V(e[0] - d[0] * 4.5, e[1] - d[1] * 4.5);
+  // OLv2 link where two lanes touch: a small raised loop from the shared endpoint back down onto it, as in the teaser
+  const hop = (p, dIn, dOut) => {
+    const a = V(p.x - dIn.x * 2.0, p.y - dIn.y * 2.0, 0.3), b = V(p.x + dOut.x * 2.2, p.y + dOut.y * 2.2, 0.3);
+    return new T.CubicBezierCurve3(a, V(a.x, a.y, 3.2), V(b.x, b.y, 3.2), b);
+  };
+  const dirOf = (from, to) => { const v = to.clone().sub(from); v.z = 0; return v.normalize(); };
   const aimTips = () => {
     if (!F) return;
     for (const t of F.tips) {
@@ -195,8 +199,9 @@
       const pts = c.getPoints(48).map(v => V(v.x, v.y, 0.08));
       o.v.add(ribbon(pts, 0.55, C.pink, 0.08));
       // OLv2: the endpoint rule links entry lane -> centerline -> exit lane where they touch
-      o.v.add(link(hop(laneBack(ln.end, ln.dir), c.getPointAt(0.2)), 8, o, 0.8).all);
-      o.v.add(link(hop(c.getPointAt(0.8), V(p[0] + d[0] * 4.5, p[1] + d[1] * 4.5)), 8, o, 0.8).all);
+      const c0 = c.getPointAt(0), c1 = c.getPointAt(1);
+      o.v.add(link(hop(c0, V(ln.dir[0], ln.dir[1]), dirOf(c0, c.getPointAt(0.12))), 9, o, 0.6).all);   // entry lane end -> centerline start
+      o.v.add(link(hop(c1, dirOf(c.getPointAt(0.88), c1), V(d[0], d[1])), 9, o, 0.6).all);              // centerline end -> exit lane start
       // OLR: a raised link from the entry lane straight to the exit
       // a plain arc over the straight line between the two endpoints, as in the teaser
       const span = Math.hypot(p[0] - ln.end[0], p[1] - ln.end[1]), H = Math.min(8, 0.32 * span);

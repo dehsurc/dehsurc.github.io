@@ -690,3 +690,13 @@ button.qv-l:not(.on){opacity:.4;text-decoration:line-through}
 .h3d-hint span{color:#fff;font-weight:700}
 .hscene.turned .h3d-hint{opacity:0}
 @media (max-width:600px){.h3d-hint{font-size:11.5px;padding:5px 11px}}
+
+/* title effect: each word is a lane, the space after it is the link (assets/title_fx.js) */
+.hero h1{position:relative;isolation:isolate}
+.tw{position:relative;transition:margin-left .6s cubic-bezier(.45,.05,.25,1)}
+.tfx.open .tw + .tw{margin-left:.42em}
+.tfx.snap .tw{transition:none}
+.tch{transition:color .25s,text-shadow .5s}
+.tch.dim{color:rgba(255,255,255,.24)}
+.tch.hot{color:#ffd2a8;text-shadow:0 0 18px rgba(248,152,64,.95)}
+.tfx-ov{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:-1}
