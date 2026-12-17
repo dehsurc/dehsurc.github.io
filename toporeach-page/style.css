@@ -791,3 +791,9 @@ button.qv-l:not(.on){opacity:.4;text-decoration:line-through}
 @media (max-width:1100px){.qv-bevs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.qv-bev{flex:0 0 clamp(150px,30vw,220px);scroll-snap-align:start}}
 @media (max-width:600px){.qv-bev{flex-basis:44vw}}
 .qv-body>*,.qv-bevwrap{min-width:0}
+
+/* lane hint sits under the steps, outside the scene's edge fade, at full contrast */
+.hside{display:flex;flex-direction:column;gap:22px;min-width:0}
+.h3d-hint{position:static;transform:none;align-self:flex-start;font-size:14px;color:#c9d0da;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.22);padding:8px 16px;white-space:normal}
+.h3d-hint span{color:#fff}
+@media (max-width:1000px){.hside{order:2}.h3d-hint{align-self:center;font-size:13px}}
