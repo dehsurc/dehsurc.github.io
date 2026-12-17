@@ -181,7 +181,7 @@ a.dl:hover > .arrow { transform: translateY(.12em); }
    text and live links. Everything that belongs to the screen is dropped. */
 
 @media print {
-  @page { margin: 15mm 16mm; }
+  @page { margin: 12mm 16mm; }
 
   /* Paper is always light. :root[data-theme="dark"] outranks a bare :root,
      so the override has to carry the attribute too, or a reader in dark
@@ -208,7 +208,7 @@ a.dl:hover > .arrow { transform: translateY(.12em); }
   .cv-meta .loc { flex-basis: auto; }
   .cv-meta > .loc::before { content: "·"; }
 
-  .cv-row { padding-top: 11pt; padding-bottom: 0; break-inside: auto; }
+  .cv-row { padding-top: 9pt; padding-bottom: 0; break-inside: auto; }
   .cv-row h2 { font-size: 11pt; margin-bottom: 5pt; border-bottom-color: #000; }
   .cv-note { font-size: 8.6pt; margin: -2pt 0 5pt; }
   .pub-key { font-size: 8.2pt; margin-top: 2pt; padding-top: 3pt; }
