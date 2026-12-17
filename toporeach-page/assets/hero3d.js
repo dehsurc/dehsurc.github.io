@@ -252,13 +252,19 @@
       o.pulses.push({ m: pulse, c, at: 830 + st, dur: 620 });
       o.loops.push(Object.assign(drawn(petal(c1, P.sOut, V(d[0], d[1])), 12, o, o.v, 0.75, 1.0, 0.5, 0.34), { at: 1470 + st, dur: 560 }));
       // OLR: a plain raised arc over the straight line between the two endpoints, as in the teaser
-      // a short link (e.g. a right turn between neighbouring endpoints) keeps a minimum height and bows towards the
-      // intersection like the turn it stands for, so it never shrinks to a blob between the two discs
-      const span = Math.hypot(p[0] - ln.end[0], p[1] - ln.end[1]), H = Math.max(3.2, Math.min(8, 0.32 * span));
-      const mx = (p[0] + ln.end[0]) / 2, my = (p[1] + ln.end[1]) / 2;
-      let nx = -(p[1] - ln.end[1]) / span, ny = (p[0] - ln.end[0]) / span; if (nx * -mx + ny * -my < 0) { nx = -nx; ny = -ny; }
-      const bow = Math.max(0, 10 * (1 - span / 16));
-      const lifted = new T.CatmullRomCurve3(Array.from({ length: 49 }, (_, k) => { const t = k / 48, s = Math.sin(Math.PI * t); return V(ln.end[0] + (p[0] - ln.end[0]) * t + nx * bow * s, ln.end[1] + (p[1] - ln.end[1]) * t + ny * bow * s, 0.3 + s * H); }));
+      // OLR: a raised arc over the straight line between the two endpoints, as in the teaser. A short link (a right
+      // turn between neighbouring endpoints) would shrink to a blob that way, so it follows the turn instead: out along
+      // the entry lane, round, and down onto the exit lane, raised like the others
+      const span = Math.hypot(p[0] - ln.end[0], p[1] - ln.end[1]);
+      let lifted;
+      if (span < 10) {
+        const k = 5.2, H = 4.0;
+        lifted = new T.CubicBezierCurve3(V(ln.end[0], ln.end[1], 0.3), V(ln.end[0] + ln.dir[0] * k, ln.end[1] + ln.dir[1] * k, H),
+          V(p[0] - d[0] * k, p[1] - d[1] * k, H), V(p[0], p[1], 0.3));
+      } else {
+        const H = Math.min(8, 0.32 * span);
+        lifted = new T.CatmullRomCurve3(Array.from({ length: 49 }, (_, k) => { const t = k / 48; return V(ln.end[0] + (p[0] - ln.end[0]) * t, ln.end[1] + (p[1] - ln.end[1]) * t, 0.3 + Math.sin(Math.PI * t) * H); }));
+      }
       const len = lifted.getLength();
       o.arcs.push(drawn(lifted, Math.round(Math.min(22, Math.max(10, len / 1.5))), o, o.r, 0.9, span < 10 ? 1.15 : 1.4, 0.7, 0.42));
     });
