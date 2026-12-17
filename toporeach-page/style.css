@@ -867,3 +867,6 @@ button.qv-l:not(.on){opacity:.4;text-decoration:line-through}
 .qv-box-leg button.qv-l{border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.06);padding:5px 12px}
 .qv-box-leg .qv-l.lane i{background:#b4b4b4}
 @media (max-width:700px){.qv-box-leg{gap:4px 6px}.qv-box-leg .qv-l{font-size:12.5px}.qv-box-leg .qv-l small{display:none}.qv-box-leg .qv-l.lane{display:none}}
+/* scoring headline: the panel's claim, as large as a subhead */
+.score-kicker{font-size:clamp(20px,2.1vw,26px);line-height:1.25;letter-spacing:-.01em;max-width:900px}
+.score-kicker .em{white-space:normal}

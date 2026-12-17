@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Gelasio:ital,wght@1,400&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1217zg">
+<link rel="stylesheet" href="style.css?v=1217zh">
 </head>
 <body>
 
@@ -142,11 +142,11 @@
 
   <div class="panel score" id="scoring">
     <div class="score-top">
-      <p class="score-kicker">How a connection across an intersection is scored</p>
-      <p class="score-lead">OpenLane-V2 scores a correct exit with an inaccurate centerline (a) the same as a wrong exit (b). OLR scores the link itself, crediting (a) and penalizing (b).</p>
+      <p class="score-kicker">OpenLane-V2 scores <span class="em">how the centerline is drawn</span>, not where the lane leads.</p>
+      <p class="score-lead">Topology reasoning should decide which exits an entry lane can reach, while the shape of a lane belongs to detection. Yet in OpenLane-V2 a connection across an intersection counts only if its centerline is drawn accurately enough to be matched. So (a), which reaches the correct exit, scores the same as (b), which reaches the wrong one. OLR scores the link itself.</p>
     </div>
     <div class="score-2x2">
-      <span></span><p class="score-ch">(a) Correct exit<small>inaccurate centerline</small></p><p class="score-ch">(b) Wrong exit</p>
+      <span></span><p class="score-ch">(a) Correct exit<small>inaccurate centerline, which no road marking guides</small></p><p class="score-ch">(b) Wrong exit</p>
       <div class="score-row" data-row="olv2">
         <p class="score-rh">OpenLane-V2<small>Same score for (a) and (b)</small></p>
         <figure class="score-cell"><div class="score-stage"><svg data-q="a" role="img" aria-label="OpenLane-V2 scoring, correct exit"></svg></div><div class="verdict"></div></figure>
@@ -341,13 +341,13 @@
   <div class="foot-links"><a href="https://arxiv.org/abs/2611.41044" target="_blank" rel="noopener">arXiv</a><a href="#top">Back to top</a></div>
 </footer>
 
-<script src="assets/qual/index.js?v=1217zg"></script>
-<script src="assets/rule_demo.js?v=1217zg"></script>
-<script src="assets/olr_scoring.js?v=1217zg"></script>
-<script src="assets/pr_curves.js?v=1217zg"></script>
-<script src="main.js?v=1217zg"></script>
+<script src="assets/qual/index.js?v=1217zh"></script>
+<script src="assets/rule_demo.js?v=1217zh"></script>
+<script src="assets/olr_scoring.js?v=1217zh"></script>
+<script src="assets/pr_curves.js?v=1217zh"></script>
+<script src="main.js?v=1217zh"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="assets/hero3d.js?v=1217zg"></script>
-<script src="assets/title_fx.js?v=1217zg"></script>
+<script src="assets/hero3d.js?v=1217zh"></script>
+<script src="assets/title_fx.js?v=1217zh"></script>
 </body>
 </html>
