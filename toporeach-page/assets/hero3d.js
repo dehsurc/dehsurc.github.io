@@ -56,8 +56,7 @@
   const lit = (color, o = {}) => new T.MeshLambertMaterial(Object.assign({ color }, o));
   const flat = (color, o = {}) => new T.MeshBasicMaterial(Object.assign({ color, transparent: true }, o));
   const world = new T.Group(); world.rotation.x = 0; scene.add(world); // z up
-  const dimmable = [];
-  const add = (m, dim = true) => { world.add(m); if (dim) dimmable.push(m); return m; };
+  const add = m => { world.add(m); return m; };
 
   // ground: blocks, roads with rounded curbs
   add(new T.Mesh(new T.PlaneGeometry(400, 400), mat(C.block))).position.z = -0.05;
@@ -291,8 +290,6 @@
     F.v.visible = vOn;
     const fade = 1 - ss(0.02, 0.3, p);
     if (fade !== F.fade) { F.fade = fade; F.v.traverse(o => { if (o.material) o.material.opacity = o.material.userData.op0 * fade; }); }
-    const dimK = 0.45 * ss(0.5, 0.62, p);
-    for (const m of dimmable) m.traverse(o => { if (o.material && o.material.color) { o.material.userData.c0 ??= o.material.color.clone(); o.material.color.copy(o.material.userData.c0).lerp(new T.Color(0x232a37), dimK); } });
     F.arcs.forEach((a, i) => {
       const n = F.arcs.length, st = n > 1 ? Math.min(0.18, 0.18 * 2 / n) : 0, len = 1 - 0.5 - st * (n - 1);
       drawArc(a, ss(0.5 + i * st, 0.5 + i * st + len, p));
