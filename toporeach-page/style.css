@@ -858,3 +858,12 @@ button.qv-l:not(.on){opacity:.4;text-decoration:line-through}
 .score-eq.good{background:#1f9e6b}
 @media (max-width:800px){.score-rh small{font-size:16px;margin-top:4px}.score-eq{left:-6px;width:34px;height:34px;font-size:21px;box-shadow:0 0 0 3px var(--card,#3a4250)}}
 @media (max-width:800px){.score-2x2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+/* legend inside the lightbox: which colour is which, with this method's counts; TP / FP / FN toggle */
+.qv-box-leg{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px;padding-top:12px;color:#e8ebef}
+.qv-box-leg[hidden]{display:none}
+.qv-box-leg .qv-l{font-size:14px;color:#e8ebef}
+.qv-box-leg .qv-l b{font-family:var(--disp);font-weight:700;margin-left:4px;font-variant-numeric:tabular-nums}
+.qv-box-leg .qv-l small{color:#9aa3b2;font-size:12.5px}
+.qv-box-leg button.qv-l{border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.06);padding:5px 12px}
+.qv-box-leg .qv-l.lane i{background:#b4b4b4}
+@media (max-width:700px){.qv-box-leg{gap:4px 6px}.qv-box-leg .qv-l{font-size:12.5px}.qv-box-leg .qv-l small{display:none}.qv-box-leg .qv-l.lane{display:none}}

@@ -401,7 +401,11 @@ const RES_NOTE = {
     }).join('');
     bevsEl.querySelectorAll('.qv-bev').forEach(f => f.addEventListener('click', () => {
       const m = f.dataset.m === 'gt' ? 'toporeach' : f.dataset.m;
-      openBox(`<div class="qv-pair"><figure><figcaption>Ground truth</figcaption>${svgFor(d, 'gt')}</figure><figure><figcaption>${NAME[m]}</figcaption>${svgFor(d, m)}</figure></div>`);
+      // FN = ground-truth connections not found; counting drawn FN arrows is unreliable (dashed strokes, undetected lanes)
+      const c = k => k === 'fn' ? Math.max(0, N - heads(d, m, 'tp')) : heads(d, m, k), Ls = [['tp', 'TP', 'correct'], ['fp', 'FP', 'wrong'], ['fn', 'FN', 'missed']];
+      const leg = `<span class="qv-l lane"><i></i>Lane centerline</span><span class="qv-l gt"><i></i>GT<b>${N}</b></span>` +
+        Ls.map(([k, K, w]) => `<button class="qv-l ${k}${state.layers[k] ? ' on' : ''}" data-k="${k}" aria-pressed="${!!state.layers[k]}"><i></i>${K}<small>${w}</small><b>${c(k)}</b></button>`).join('');
+      openBox(`<div class="qv-pair"><figure><figcaption>Ground truth</figcaption>${svgFor(d, 'gt')}</figure><figure><figcaption>${NAME[m]}</figcaption>${svgFor(d, m)}</figure></div>`, leg);
     }));
     applyLayers(root);
   }
@@ -412,7 +416,14 @@ const RES_NOTE = {
   const pts = new Map();
   const apply = () => { inner.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`; };
   const zoomAt = (f, cx, cy) => { const r = stage.getBoundingClientRect(), x = cx - r.left - r.width / 2, y = cy - r.top - r.height / 2; const nz = Math.min(8, Math.max(1, z * f)); tx = x - (x - tx) * nz / z; ty = y - (y - ty) * nz / z; z = nz; if (z === 1) tx = ty = 0; apply(); };
-  function openBox(html) { inner.innerHTML = html; applyLayers(inner); z = 1; tx = ty = 0; apply(); box.hidden = false; document.body.style.overflow = 'hidden'; box.querySelector('[data-z="close"]').focus(); }
+  const legBox = box.querySelector('.qv-box-leg');
+  // the lightbox legend toggles the same TP / FP / FN layers as the one under the panels
+  legBox.addEventListener('click', e => {
+    const b = e.target.closest('button[data-k]'); if (!b) return;
+    root.querySelector(`.qv-legend button[data-k="${b.dataset.k}"]`).click();
+    const on = !!state.layers[b.dataset.k]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); applyLayers(inner);
+  });
+  function openBox(html, leg = '') { legBox.innerHTML = leg; legBox.hidden = !leg; inner.innerHTML = html; applyLayers(inner); z = 1; tx = ty = 0; apply(); box.hidden = false; document.body.style.overflow = 'hidden'; box.querySelector('[data-z="close"]').focus(); }
   const closeBox = () => { box.hidden = true; inner.innerHTML = ''; document.body.style.overflow = ''; };
   stage.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY); }, { passive: false });
   stage.addEventListener('pointerdown', e => { stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = null; });
