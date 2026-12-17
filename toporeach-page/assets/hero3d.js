@@ -5,7 +5,6 @@
   const root = document.getElementById('heroScene'), host = root && root.querySelector('.hscene-art');
   if (!root || !host || !window.THREE) return;
   const T = window.THREE;
-  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
@@ -288,18 +287,24 @@
     });
   }
   const mark = i => { stage = i; root.dataset.stage = i; steps.forEach((b, k) => { b.classList.toggle('on', k === i); if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); };
-  const DUR = (from, to) => RM ? 1 : (Math.max(from, to) <= 0.48 ? 1 : to > from ? 1900 : 260);
-  let mode = RM ? 'idle' : 'auto', tween = null, queue = [], next = performance.now() + 2600;
+  // not gated on prefers-reduced-motion: with it on, every stage change was instant and the links never drew
+  const DUR = (from, to) => Math.max(from, to) <= 0.48 ? 1 : to > from ? 1900 : 260;
+  let mode = 'auto', tween = null, queue = [], next = performance.now() + 2600;
   const HOLD = [3600, 1500, 4200];
   const nextTween = () => { if (!queue.length) return; const to = queue.shift(); tween = { from: p, to, t: performance.now(), d: DUR(p, to) }; };
   const go = (i, user) => {
     if (user) { mode = 'idle'; root.classList.add('manual'); }
-    if (i === stage && !tween) return;
+    // the current stage clicked again: draw it again
+    if (i === stage && !tween) { replay(); return; }
     const ci = stage; mark(i); queue = [];
     const st = i > ci ? 1 : -1;
     for (let s = ci + st; st > 0 ? s <= i : s >= i; s += st) queue.push(STAGE[s]);
     tween = null; nextTween();
   };
+  function replay() {
+    if (stage === 2) { queue = []; apply(0.5); tween = { from: 0.5, to: 1, t: performance.now(), d: 1700 }; }
+    else if (stage === 0 && F) F.vStart = performance.now();
+  }
   steps.forEach((b, i) => b.addEventListener('click', () => go(i, true)));
   root.querySelector('.hsteps').addEventListener('keydown', e => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); go(Math.min(2, stage + 1), true); steps[stage].focus(); }
@@ -339,9 +344,10 @@
   el_.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
     const u = pick(e); if (!u || (F && F.key === u.key)) return;
-    feature(u.key); setHover(null); root.classList.add('picked');
-    // on the OLR stage the new lane's links are drawn again
-    if (stage === 2) { queue = []; apply(0.5); tween = { from: 0.5, to: 1, t: performance.now(), d: 1700 }; }
+    feature(u.key); setHover(null);
+    if (!root.classList.contains('picked')) { root.classList.add('picked'); const hs = root.querySelector('.h3d-hint span'); if (hs) hs.textContent = 'Click another lane'; }
+    // the new lane's links are drawn again on the OLR stage (feature() already restarts the OLv2 draw)
+    if (stage === 2 && !tween) replay();
   });
 
   // ---------- size and loop ----------
