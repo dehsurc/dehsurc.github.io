@@ -12,7 +12,7 @@
   // ---------- layout (metres, x east, y north) ----------
   const LW = 3.5, NSW = 3 * LW, EWW = 2 * LW, STOP = 1.2, FAR = 70;
   const C = { road: 0x4a5059, block: 0x283040, mark: 0xe8ebef, yellow: 0xf0c030, entry: 0x58a0f8, exit: 0x2ad098,
-              pink: 0xf88880, range: 0x7c5cf0, link: 0xf89840, lane: 0xcfd5de };
+              pink: 0xf88880, cl: 0xe8ebef, range: 0x7c5cf0, link: 0xf89840, lane: 0xcfd5de };
   // approaches: direction of travel into the intersection, lane offsets from the centre line (innermost first)
   const APP = {
     S: { dir: [0, 1],  n: 3, edge: -(EWW + STOP), lat: i => [LW * (i + .5), 0], left: 'W', right: 'E', straight: 'N' },
@@ -243,7 +243,7 @@
     pairs.forEach((P, j) => {
       const { ln, p, d, c } = P;
       // OpenLane-V2: centerline through the intersection, endpoints touching
-      o.v.add(ribbon(c.getPoints(48).map(v => V(v.x, v.y, 0.08)), 0.55, C.pink, 0.08));
+      o.v.add(ribbon(c.getPoints(48).map(v => V(v.x, v.y, 0.08)), 0.55, C.cl, 0.08));       // centerline: a plain lane, so OLv2 needs only entry and exit colours
       // the endpoint rule links entry lane -> centerline -> exit lane where they touch
       const c0 = c.getPointAt(0), c1 = c.getPointAt(1);
       // drawn in order, as in the teaser: entry -> centerline, a pulse along the centerline, centerline -> exit
