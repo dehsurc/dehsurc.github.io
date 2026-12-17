@@ -156,23 +156,27 @@
   };
   // dashed orange link along a curve, ending in a flat arrowhead that always faces the camera
   const TIP = (() => { const sh = new T.Shape(), a = 1.0; sh.moveTo(0, 0); sh.lineTo(-a * 0.75, -a * 1.7); sh.lineTo(0, -a * 1.25); sh.lineTo(a * 0.75, -a * 1.7); sh.closePath(); return new T.ShapeGeometry(sh); })();
-  function link(curve, N, o, back, tipScale = 1) {
+  // gap > 0 stops the tip that far (along the curve) before the endpoint, so the tip sits above the landing disc
+  // instead of on it, and tips of links landing on one endpoint from different sides stay apart
+  function link(curve, N, o, back, tipScale = 1, gap = 0) {
     const g = new T.Group(), dashes = new T.Group(); g.add(dashes);
+    const len = curve.getLength(), tu = gap > 0 ? 1 - gap / len : 1, uMax = gap > 0 ? tu - 1.3 * tipScale / len : 0.94;
+    if (gap > 0) back = tu - (1 - back);
     for (let k = 0; k < N; k++) {
-      const u0 = k / N, u1 = Math.min(0.94, (k + 0.58) / N); if (u1 <= u0) break;
+      const u0 = k / N, u1 = Math.min(uMax, (k + 0.58) / N); if (u1 <= u0) break;
       const pts = []; for (let s2 = 0; s2 <= 6; s2++) pts.push(curve.getPointAt(u0 + (u1 - u0) * s2 / 6));
       const d = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 8, 0.26, 8, false), flat(C.link, { transparent: false }));
       d.userData.u = u1; dashes.add(d);
     }
     const tip = new T.Mesh(TIP, flat(C.link, { opacity: 1, depthTest: false, depthWrite: false, side: T.DoubleSide }));
-    tip.renderOrder = 10; tip.scale.setScalar(tipScale); tip.position.copy(curve.getPointAt(1)); g.add(tip);
-    o.tips.push({ m: tip, curve, back });
+    tip.renderOrder = 10; tip.scale.setScalar(tipScale); tip.position.copy(curve.getPointAt(tu)); g.add(tip);
+    o.tips.push({ m: tip, curve, back, tu });
     return { g: dashes, tip, all: g };
   }
   // a link that draws itself: dashes appear behind a white head inside a soft glow, and a ring pops where it lands
   const SEG = 96;
-  function drawn(curve, N, o, group, back, tipScale, glowR, headR) {
-    const L = link(curve, N, o, back, tipScale);
+  function drawn(curve, N, o, group, back, tipScale, glowR, headR, gap = 0) {
+    const L = link(curve, N, o, back, tipScale, gap);
     const glow = new T.Mesh(new T.TubeGeometry(curve, SEG, glowR, 8, false), flat(C.link, { opacity: 0.2, depthWrite: false, blending: T.AdditiveBlending }));
     const head = new T.Mesh(new T.SphereGeometry(headR, 16, 12), flat(0xffffff, { transparent: false }));
     const e = curve.getPointAt(1), burst = new T.Mesh(new T.RingGeometry(1.1, 1.4, 40), flat(0xffb070, { opacity: 0, depthWrite: false, side: T.DoubleSide }));
@@ -183,7 +187,7 @@
   const drawArc = (a, u) => {
     a.tube.children.forEach(d => { d.visible = d.userData.u <= u + 1e-6; });
     a.glow.visible = u > 0; a.glow.geometry.setDrawRange(0, Math.floor(u * SEG) * 48);
-    a.tipM.visible = u >= 0.98;
+    a.tipM.visible = u >= 0.98 && !a.noTip;
     const on = u > 0 && u < 0.97; a.head.visible = on;
     if (on) a.head.position.copy(a.curve.getPointAt(u));
     if (u >= 1 && a.t0 < 0) a.t0 = performance.now();
@@ -206,7 +210,7 @@
     if (!F) return;
     for (const t of F.tips) {
       if (!t.m.visible || !t.m.parent || !t.m.parent.visible) continue;
-      const a = t.curve.getPointAt(t.back).project(cam), b = t.curve.getPointAt(1).project(cam);
+      const a = t.curve.getPointAt(t.back).project(cam), b = t.curve.getPointAt(t.tu).project(cam);
       t.m.quaternion.copy(cam.quaternion);
       t.m.rotateZ(Math.atan2(b.y - a.y, (b.x - a.x) * cam.aspect) - Math.PI / 2);
     }
@@ -254,8 +258,11 @@
       // OLR: a plain raised arc over the straight line between the two endpoints, as in the teaser
       const span = Math.hypot(p[0] - ln.end[0], p[1] - ln.end[1]), H = Math.min(8, 0.32 * span);
       const lifted = new T.CatmullRomCurve3(Array.from({ length: 49 }, (_, k) => { const t = k / 48; return V(ln.end[0] + (p[0] - ln.end[0]) * t, ln.end[1] + (p[1] - ln.end[1]) * t, 0.3 + Math.sin(Math.PI * t) * H); }));
-      o.arcs.push(drawn(lifted, 22, o, o.r, 0.9, 1.4, 0.7, 0.42));
+      o.arcs.push(drawn(lifted, 22, o, o.r, 0.9, 1.05, 0.7, 0.42));
     });
+    // links landing on one exit share one arrowhead (the first link's): tips arriving from the same side would stack
+    const seen = new Set();
+    pairs.forEach((P, j) => { const k = P.p.join(); if (seen.has(k)) o.arcs[j].noTip = true; seen.add(k); });
     for (const q of ends.values()) {
       const ring = new T.Mesh(new T.CircleGeometry(3, 48), flat(C.range, { opacity: 0.28, depthWrite: false }));
       ring.position.set(q[0], q[1], 0.07); o.v.add(ring);
