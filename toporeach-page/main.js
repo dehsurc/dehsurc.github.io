@@ -196,6 +196,8 @@ const RES_NOTE = {
     olv2: { a: [['DET<sub>l</sub>', 'FP', 'fp'], ['TOP<sub>ll</sub>', 'missed', 'fp']], b: [['DET<sub>l</sub>', 'FP', 'fp'], ['TOP<sub>ll</sub>', 'missed', 'fp']] },
     olr:  { a: [['RTOP<sub>ll</sub>', 'TP', 'tp']], b: [['RTOP<sub>ll</sub>', 'FP', 'fp']] },
   };
+  // the verdict at a glance, on the figure itself: OpenLane-V2 marks both wrong, OLR tells them apart
+  const BADGE = { olv2: { a: ['bad', 'Missed'], b: ['bad', 'Missed'] }, olr: { a: ['good', 'Correct'], b: ['bad', 'Wrong'] } };
   // 2x2: rows OpenLane-V2 / OLR, columns (a) correct exit / (b) wrong exit, all shown at once
   document.querySelectorAll('#scoring .score-row').forEach(rowEl => {
     const row = rowEl.dataset.row;
@@ -204,6 +206,8 @@ const RES_NOTE = {
       svg.innerHTML = tpl.innerHTML;
       svg.querySelectorAll('[data-q]').forEach(g => { if (!g.dataset.q.endsWith(row)) g.remove(); });
       svg.setAttribute('viewBox', D.quads[x + row].join(' '));
+      const [k, t] = BADGE[row][x];
+      cell.querySelector('.score-stage').insertAdjacentHTML('beforeend', `<span class="score-badge ${k}"><i>${k === 'good' ? '✓' : '✗'}</i>${t}</span>`);
       cell.querySelector('.verdict').innerHTML = VERDICT[row][x].map(([m, v, c]) => `<span>${m}<b class="${c}">${v}</b></span>`).join('');
     });
     rowEl.querySelectorAll('.score-legend span').forEach(sp => {

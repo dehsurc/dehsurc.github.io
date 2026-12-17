@@ -806,3 +806,18 @@ button.qv-l:not(.on){opacity:.4;text-decoration:line-through}
   box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none}
 .h3d-hint span{color:#111722;font-weight:700}
 @media (max-width:1000px){.h3d-hint{font-size:13px;padding:7px 14px;top:1%}}
+
+/* scoring: conclusion up top, verdict badges on the figures, one-line takeaway per row */
+.score-top{display:block}
+.score-lead{margin:8px 0 0;font-size:15.5px;line-height:1.55;color:var(--ink2);max-width:760px}
+.score-ch small,.score-rh small{display:block;font-family:var(--body,inherit);font-weight:500;font-size:13.5px;color:var(--mute);margin-top:3px;letter-spacing:0}
+.score-rh small{font-size:13px;line-height:1.35;margin-top:6px}
+.score-row[data-row="olv2"] .score-rh small{color:#f08a8a}
+.score-row[data-row="olr"] .score-rh small{color:#5fd3a3}
+.score-stage{position:relative}
+.score-badge{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:6px;font-family:var(--disp);font-weight:700;font-size:16px;line-height:1;padding:7px 12px 7px 9px;border-radius:999px;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.score-badge i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.25);font-size:12px}
+.score-badge.bad{background:#d94a4a}
+.score-badge.good{background:#1f9e6b}
+.score-cell .verdict{font-size:14px;opacity:.85}
+@media (max-width:800px){.score-badge{font-size:12.5px;padding:5px 9px 5px 7px;top:6px;right:6px}.score-badge i{width:14px;height:14px;font-size:10px}}
