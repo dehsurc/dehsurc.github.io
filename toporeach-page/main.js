@@ -432,7 +432,14 @@ const RES_NOTE = {
     if (k === 'fit') { z = 1; tx = ty = 0; apply(); }
     if (k === 'close') closeBox();
   });
-  box.addEventListener('click', e => { if (e.target === box) closeBox(); });
+  // a click (not a drag) anywhere outside the image or the two panels closes the lightbox
+  let downAt = null;
+  box.addEventListener('pointerdown', e => { downAt = e.isPrimary ? [e.clientX, e.clientY] : null; }, true);
+  box.addEventListener('click', e => {
+    if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6 || e.target.closest('button')) return;
+    const inside = [...inner.querySelectorAll('img, figure')].some(el => { const r = el.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+    if (!inside) closeBox();
+  });
   addEventListener('keydown', e => { if (!box.hidden && e.key === 'Escape') closeBox(); });
   // load when the section comes near
   const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); show({}); } }, { rootMargin: '600px' });
