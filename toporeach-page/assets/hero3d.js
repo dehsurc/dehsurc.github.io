@@ -252,9 +252,15 @@
       o.pulses.push({ m: pulse, c, at: 830 + st, dur: 620 });
       o.loops.push(Object.assign(drawn(petal(c1, P.sOut, V(d[0], d[1])), 12, o, o.v, 0.75, 1.0, 0.5, 0.34), { at: 1470 + st, dur: 560 }));
       // OLR: a plain raised arc over the straight line between the two endpoints, as in the teaser
-      const span = Math.hypot(p[0] - ln.end[0], p[1] - ln.end[1]), H = Math.min(8, 0.32 * span);
-      const lifted = new T.CatmullRomCurve3(Array.from({ length: 49 }, (_, k) => { const t = k / 48; return V(ln.end[0] + (p[0] - ln.end[0]) * t, ln.end[1] + (p[1] - ln.end[1]) * t, 0.3 + Math.sin(Math.PI * t) * H); }));
-      o.arcs.push(drawn(lifted, 22, o, o.r, 0.9, 1.4, 0.7, 0.42));
+      // a short link (e.g. a right turn between neighbouring endpoints) keeps a minimum height and bows towards the
+      // intersection like the turn it stands for, so it never shrinks to a blob between the two discs
+      const span = Math.hypot(p[0] - ln.end[0], p[1] - ln.end[1]), H = Math.max(3.2, Math.min(8, 0.32 * span));
+      const mx = (p[0] + ln.end[0]) / 2, my = (p[1] + ln.end[1]) / 2;
+      let nx = -(p[1] - ln.end[1]) / span, ny = (p[0] - ln.end[0]) / span; if (nx * -mx + ny * -my < 0) { nx = -nx; ny = -ny; }
+      const bow = Math.max(0, 10 * (1 - span / 16));
+      const lifted = new T.CatmullRomCurve3(Array.from({ length: 49 }, (_, k) => { const t = k / 48, s = Math.sin(Math.PI * t); return V(ln.end[0] + (p[0] - ln.end[0]) * t + nx * bow * s, ln.end[1] + (p[1] - ln.end[1]) * t + ny * bow * s, 0.3 + s * H); }));
+      const len = lifted.getLength();
+      o.arcs.push(drawn(lifted, Math.round(Math.min(22, Math.max(10, len / 1.5))), o, o.r, 0.9, span < 10 ? 1.15 : 1.4, 0.7, 0.42));
     });
     for (const q of ends.values()) {
       const ring = new T.Mesh(new T.CircleGeometry(3, 48), flat(C.range, { opacity: 0.28, depthWrite: false }));
@@ -348,11 +354,13 @@
   el_.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   el_.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
-    const u = pick(e); if (!u || (F && F.key === u.key)) return;
+    const u = pick(e); if (!u) return;
+    if (F && F.key === u.key) { mode = 'idle'; root.classList.add('manual'); replay(); return; }   // same lane again: draw it again
     feature(u.key); setHover(null);
+    mode = 'idle'; root.classList.add('manual');   // the reader is exploring: stop the auto cycle so the picked lane stays up
     if (!root.classList.contains('picked')) { root.classList.add('picked'); const hs = root.querySelector('.h3d-hint span'); if (hs) hs.textContent = 'Click another lane'; }
     // the new lane's links are drawn again on the OLR stage (feature() already restarts the OLv2 draw)
-    if (stage === 1 && !tween) replay();
+    if (stage === 1) replay();
   });
 
   // ---------- size and loop ----------
