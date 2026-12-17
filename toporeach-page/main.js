@@ -232,13 +232,13 @@ const RES_NOTE = {
   const d = pts => 'M' + pts.map(([r, p]) => sx(r).toFixed(1) + ' ' + sy(p).toFixed(1)).join('L');
   el('path', { class: 'cv', d: d(D.rule), stroke: '#7c5cf0', 'stroke-width': 1.6, 'stroke-dasharray': '6 3' });
   el('text', { class: 'tick', x: sx(97), y: sy(D.rule[1][1]) - 7, 'text-anchor': 'end', fill: '#7c5cf0' }).textContent = 'Endpoint rule';
-  const gRel = el('g', { style: 'display:none' }), gCur = el('g', {}), gDot = el('g', {});
+  const gRel = el('g', {}), gCur = el('g', {}), gDot = el('g', {});
   const M = D.methods.slice().reverse();
   M.forEach(m => {
     const ours = m.key === 'ours';
-    if (m.released) m.rel = el('path', { class: 'cv', d: d(m.released), stroke: m.color, 'stroke-width': 1.3, 'stroke-dasharray': '5 3' }, gRel);
-    m.cv = el('path', { class: 'cv', d: d(m.pts), stroke: m.color, 'stroke-width': ours ? 3 : 1.7 }, gCur);
-    m.dt = el('circle', { class: 'dot', cx: sx(m.dot[0]), cy: sy(m.dot[1]), r: ours ? 5.5 : 4.2, fill: m.color }, gDot);
+    if (m.released) m.rel = el('path', { class: 'cv rel-cv', d: d(m.released), stroke: m.color, 'stroke-width': 1.7, 'stroke-dasharray': '5 3' }, gRel);
+    m.cv = el('path', { class: 'cv' + (m.released ? ' has-rel' : ''), d: d(m.pts), stroke: m.color, 'stroke-width': ours ? 3 : 1.7 }, gCur);
+    m.dt = el('circle', { class: 'dot' + (m.released ? ' has-rel' : ''), cx: sx(m.dot[0]), cy: sy(m.dot[1]), r: ours ? 5.5 : 4.2, fill: m.color }, gDot);
   });
   const cross = el('line', { class: 'cross', y1: sy(0), y2: sy(100) });
   const hp = {}; D.methods.forEach(m => hp[m.key] = el('circle', { class: 'hp', r: 4, fill: m.color }));
@@ -257,10 +257,15 @@ const RES_NOTE = {
     plot.classList.toggle('hl', !!m);
     D.methods.forEach(o => { const on = o === m; o.cv.classList.toggle('on', on); o.dt.classList.toggle('on', on); if (o.rel) o.rel.classList.toggle('on', on); });
   };
-  document.querySelectorAll('#prMode button').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('#prMode button').forEach(x => x.classList.toggle('on', x === b));
-    gRel.style.display = b.dataset.rel === '1' ? '' : 'none';
-  }));
+  // the distance term replaces the learned scores of the three methods that ship with it; until the reader
+  // picks a side, the chart switches between the two on its own
+  const btns = [...document.querySelectorAll('#prMode button')];
+  D.methods.forEach(m => { if (m.released) m.tr.classList.add('relr'); });
+  const setRel = on => { plot.classList.toggle('rel', on); document.getElementById('prChart').classList.toggle('rel', on); btns.forEach(x => x.classList.toggle('on', (x.dataset.rel === '1') === on)); };
+  let auto = true, prSeen = false, relOn = false;
+  btns.forEach(b => b.addEventListener('click', () => { auto = false; relOn = b.dataset.rel === '1'; setRel(relOn); }));
+  new IntersectionObserver(es => { prSeen = es[0].isIntersecting; }, { threshold: 0.4 }).observe(plot);
+  setInterval(() => { if (auto && prSeen && !document.hidden) { relOn = !relOn; setRel(relOn); } }, 2600);
   // precision of each curve at a given recall (curves run from high to low precision as recall grows)
   const at = (pts, r) => {
     let best = null;
@@ -314,10 +319,27 @@ const RES_NOTE = {
   const setM = k => { m = k; document.querySelectorAll('#ablSeg button').forEach(b => b.classList.toggle('on', +b.dataset.m === k)); draw(); };
   document.querySelectorAll('#ablSeg button').forEach(b => b.addEventListener('click', () => setM(+b.dataset.m)));
   const CARD_M = { 1: 1, 2: 3, 3: 3, 4: 4 };
+  // each module's box in the pipeline and its detail panel in the overview figure (image pixels, 2400 x 857)
+  const ARCH = { 1: [[1040, 78, 288, 104], [6, 478, 540, 366]], 2: [[1543, 78, 256, 106], [550, 478, 656, 366]],
+                 3: [[710, 340, 732, 104], [1210, 478, 490, 366]], 4: [[1543, 324, 256, 102], [1703, 478, 692, 366]] };
+  const wrap = document.getElementById('archWrap'), dim = wrap && wrap.querySelector('.arch-dim'), boxG = wrap && wrap.querySelector('.arch-box');
+  const showArch = i => {
+    if (!wrap) return;
+    wrap.classList.toggle('on', !!i);
+    if (!i) return;
+    const R = ARCH[i];
+    dim.setAttribute('d', 'M0 0H2400V857H0Z' + R.map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h${-w}Z`).join(''));
+    boxG.innerHTML = R.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18"/>`).join('');
+    wrap.dataset.m = i;
+  };
+  let pinned = 0;
   document.querySelectorAll('.card[data-abl]').forEach(c => {
     const i = +c.dataset.abl;
-    c.addEventListener('mouseenter', () => { hot = i; setM(CARD_M[i]); });
-    c.addEventListener('mouseleave', () => { hot = -1; draw(); });
+    c.tabIndex = 0;
+    const on = () => { hot = i; setM(CARD_M[i]); showArch(i); }, off = () => { hot = pinned ? pinned : -1; draw(); showArch(pinned); };
+    c.addEventListener('mouseenter', on); c.addEventListener('mouseleave', off);
+    c.addEventListener('focus', on); c.addEventListener('blur', off);
+    c.addEventListener('click', () => { pinned = pinned === i ? 0 : i; document.querySelectorAll('.card[data-abl]').forEach(x => x.classList.toggle('pin', +x.dataset.abl === pinned)); pinned ? on() : off(); });
   });
   draw();
 })();
@@ -337,10 +359,13 @@ const RES_NOTE = {
     if (window.QUAL && window.QUAL[id]) return res(window.QUAL[id]);
     const s = document.createElement('script'); s.src = `assets/qual/${id}.js?${V}`; s.onload = () => res(window.QUAL[id]); document.head.appendChild(s);
   });
+  let clipN = 0;
   const svgFor = (d, m) => {
     const L = d.bev[m] || {};
-    return `<svg viewBox="0 0 ${d.w} ${d.h}" preserveAspectRatio="xMidYMid meet">` +
-      ['lane', 'gt', 'fn', 'fp', 'tp'].filter(k => L[k]).map(k => `<path class="qk-${k}" fill="${COL[k]}" d="${L[k]}"/>`).join('') + '</svg>';
+    // every stroke is its own path from the figure's vector source, so hiding a class leaves the others whole
+    const id = 'qvc' + (++clipN);
+    return `<svg viewBox="0 0 ${d.w} ${d.h}" preserveAspectRatio="xMidYMid meet"><clipPath id="${id}"><rect width="${d.w}" height="${d.h}"/></clipPath><g clip-path="url(#${id})">` +
+      ['lane', 'gt', 'fn', 'fp', 'tp'].filter(k => L[k]).map(k => d.vec ? `<g class="qk-${k}" fill="${COL[k]}" stroke="${COL[k]}">${L[k]}</g>` : `<path class="qk-${k}" fill="${COL[k]}" d="${L[k]}"/>`).join('') + '</g></svg>';
   };
   I.scenes.forEach((s, i) => {
     const b = document.createElement('button'); b.role = 'tab'; b.dataset.id = s.id;

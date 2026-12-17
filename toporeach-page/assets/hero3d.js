@@ -170,13 +170,37 @@
     o.tips.push({ m: tip, curve, back });
     return { g: dashes, tip, all: g };
   }
-  // OLv2 link where two lanes touch: a small raised loop from the shared endpoint back down onto it, as in the teaser
-  // lat > 0 leans the loop to the left of travel, lat < 0 to the right, so two loops on one endpoint fan apart
-  const hop = (p, dIn, dOut, lat = 0) => {
-    // leaves the shared endpoint and lands back on it: start and end are the endpoint itself
-    const nx = -dIn.y * lat, ny = dIn.x * lat;
-    const a = V(p.x - dIn.x * 0.25, p.y - dIn.y * 0.25, 0.35), b = V(p.x + dOut.x * 0.25 + nx * 0.3, p.y + dOut.y * 0.25 + ny * 0.3, 0.35);
-    return new T.CubicBezierCurve3(a, V(p.x - dIn.x * 3.0 + nx, p.y - dIn.y * 3.0 + ny, 5.6), V(p.x + dOut.x * 3.0 + nx * 1.4, p.y + dOut.y * 3.0 + ny * 1.4, 5.6), b);
+  // a link that draws itself: dashes appear behind a white head inside a soft glow, and a ring pops where it lands
+  const SEG = 96;
+  function drawn(curve, N, o, group, back, tipScale, glowR, headR) {
+    const L = link(curve, N, o, back, tipScale);
+    const glow = new T.Mesh(new T.TubeGeometry(curve, SEG, glowR, 8, false), flat(C.link, { opacity: 0.2, depthWrite: false, blending: T.AdditiveBlending }));
+    const head = new T.Mesh(new T.SphereGeometry(headR, 16, 12), flat(0xffffff, { transparent: false }));
+    const e = curve.getPointAt(1), burst = new T.Mesh(new T.RingGeometry(1.1, 1.4, 40), flat(0xffb070, { opacity: 0, depthWrite: false, side: T.DoubleSide }));
+    burst.position.set(e.x, e.y, 0.3);
+    group.add(glow, L.all, head, burst);
+    return { curve, tube: L.g, glow, head, burst, tipM: L.tip, t0: -1 };
+  }
+  const drawArc = (a, u) => {
+    a.tube.children.forEach(d => { d.visible = d.userData.u <= u + 1e-6; });
+    a.glow.visible = u > 0; a.glow.geometry.setDrawRange(0, Math.floor(u * SEG) * 48);
+    a.tipM.visible = u >= 0.98;
+    const on = u > 0 && u < 0.97; a.head.visible = on;
+    if (on) a.head.position.copy(a.curve.getPointAt(u));
+    if (u >= 1 && a.t0 < 0) a.t0 = performance.now();
+    if (u < 1) a.t0 = -1;
+  };
+  // OLv2 link where two lanes touch: a petal that leaves the shared endpoint and lands back on it, as in the teaser.
+  // It is drawn in the plane facing the camera so it reads as an open loop; side < 0 leans it left on screen, > 0 right,
+  // and it leaves from the foot that matches the direction of travel on screen.
+  const camAxes = () => { cam.updateMatrixWorld(); return { h: V(1, 0, 0).applyQuaternion(cam.quaternion), u: V(0, 1, 0).applyQuaternion(cam.quaternion) }; };
+  const petal = (p, side, travel) => {
+    const { h, u } = camAxes(), hg = h.clone().setZ(0).normalize();
+    const ccw = travel.dot(hg) >= 0 ? 1 : -1, th = side * 0.72, phi = 0.46, L = 5.4;
+    const dir = a => h.clone().multiplyScalar(Math.sin(a)).add(u.clone().multiplyScalar(Math.cos(a)));
+    const base = V(p.x, p.y, 0.32), land = base.clone().add(hg.clone().multiplyScalar(side * 0.45));
+    return new T.CubicBezierCurve3(base.clone().add(dir(th - ccw * phi).multiplyScalar(0.3)),
+      base.clone().add(dir(th - ccw * phi).multiplyScalar(L)), land.clone().add(dir(th + ccw * phi).multiplyScalar(L)), land);
   };
   const dirOf = (from, to) => { const v = to.clone().sub(from); v.z = 0; return v.normalize(); };
   const aimTips = () => {
@@ -196,7 +220,8 @@
     else { const ln = lanes.find(l => l.id === key); if (!ln) return; pairs = ln.conn.map(([s2, i2]) => ({ ln, s: s2, i: i2 })); }
     if (!pairs.length) return;
     overlay.clear();
-    const o = { key, v: new T.Group(), r: new T.Group(), keep: new T.Group(), arcs: [], tips: [] };
+    const o = { key, v: new T.Group(), r: new T.Group(), keep: new T.Group(), arcs: [], loops: [], pulses: [], tips: [], vStart: 0 };
+    o.v.visible = false;                          // apply() shows it and starts the OLv2 draw
     const ends = new Map();                       // every endpoint once, for the discs and the 3 m ranges
     pairs.forEach(P => { P.p = outStart(P.s, P.i); P.d = outDir(P.s); P.c = bez(P.ln.end, P.ln.dir, P.p, P.d, 48, 0); });
     // entry lanes in blue, exits in green
@@ -209,31 +234,29 @@
       const q = [P.p[0] + P.d[0] * 22, P.p[1] + P.d[1] * 22];
       o.keep.add(ribbon(line(P.p, q), 0.75, C.exit, 0.1)); o.keep.add(arrowHead(V(q[0], q[1]), P.d, 1.6, C.exit, 0.11)); o.keep.add(disc(P.p, C.exit)); ends.set(P.p.join(), P.p);
     }
-    // loops sharing one endpoint fan apart: leftmost leans left
-    const fan = (group, val) => { const vs = group.map(val); return group.map((_, k) => group.length > 1 ? (((group.length - 1) / 2) - vs.filter(u => u > vs[k]).length) * 3.6 : 0); };
+    // petals sharing one endpoint fan apart on screen, in the order their centerlines run on screen
+    const hg = camAxes().h.setZ(0).normalize();
     const byKey = (f) => { const m = new Map(); pairs.forEach(P => { const k = f(P); if (!m.has(k)) m.set(k, []); m.get(k).push(P); }); return [...m.values()]; };
-    byKey(P => P.ln.id).forEach(g => fan(g, P => P.ln.dir[0] * (P.p[1] - P.ln.end[1]) - P.ln.dir[1] * (P.p[0] - P.ln.end[0])).forEach((l, k) => { g[k].latIn = l; }));
-    byKey(P => P.s + P.i).forEach(g => fan(g, P => { const di = dirOf(P.c.getPointAt(0.88), P.c.getPointAt(1)); return di.x * (P.ln.end[1] - P.p[1]) - di.y * (P.ln.end[0] - P.p[0]); }).forEach((l, k) => { g[k].latOut = l; }));
-    for (const P of pairs) {
+    const fan = (g, val, put) => { const n = g.length, vs = g.map(val); g.forEach((P, k) => put(P, n > 1 ? (vs.filter(x => x < vs[k]).length - (n - 1) / 2) / ((n - 1) / 2) : 0)); };
+    byKey(P => P.ln.id).forEach(g => fan(g, P => P.c.getPointAt(0.35).sub(P.c.getPointAt(0)).dot(hg), (P, v) => { P.sIn = v; }));
+    byKey(P => P.s + P.i).forEach(g => fan(g, P => P.c.getPointAt(0.65).sub(P.c.getPointAt(1)).dot(hg), (P, v) => { P.sOut = v; }));
+    pairs.forEach((P, j) => {
       const { ln, p, d, c } = P;
       // OpenLane-V2: centerline through the intersection, endpoints touching
       o.v.add(ribbon(c.getPoints(48).map(v => V(v.x, v.y, 0.08)), 0.55, C.pink, 0.08));
       // the endpoint rule links entry lane -> centerline -> exit lane where they touch
       const c0 = c.getPointAt(0), c1 = c.getPointAt(1);
-      o.v.add(link(hop(c0, V(ln.dir[0], ln.dir[1]), dirOf(c0, c.getPointAt(0.12)), P.latIn), 13, o, 0.7, 0.7).all);
-      o.v.add(link(hop(c1, dirOf(c.getPointAt(0.88), c1), V(d[0], d[1]), P.latOut), 13, o, 0.7, 0.7).all);
+      // drawn in order, as in the teaser: entry -> centerline, a pulse along the centerline, centerline -> exit
+      const st = j * 140;
+      o.loops.push(Object.assign(drawn(petal(c0, P.sIn, V(ln.dir[0], ln.dir[1])), 12, o, o.v, 0.75, 1.0, 0.5, 0.34), { at: 250 + st, dur: 560 }));
+      const pulse = new T.Mesh(new T.SphereGeometry(0.42, 16, 12), flat(0xffffff, { transparent: false })); o.v.add(pulse);
+      o.pulses.push({ m: pulse, c, at: 830 + st, dur: 620 });
+      o.loops.push(Object.assign(drawn(petal(c1, P.sOut, V(d[0], d[1])), 12, o, o.v, 0.75, 1.0, 0.5, 0.34), { at: 1470 + st, dur: 560 }));
       // OLR: a plain raised arc over the straight line between the two endpoints, as in the teaser
       const span = Math.hypot(p[0] - ln.end[0], p[1] - ln.end[1]), H = Math.min(8, 0.32 * span);
       const lifted = new T.CatmullRomCurve3(Array.from({ length: 49 }, (_, k) => { const t = k / 48; return V(ln.end[0] + (p[0] - ln.end[0]) * t, ln.end[1] + (p[1] - ln.end[1]) * t, 0.3 + Math.sin(Math.PI * t) * H); }));
-      const L = link(lifted, 22, o, 0.9);
-      const glow = new T.Mesh(new T.TubeGeometry(lifted, 120, 0.6, 8, false), flat(C.link, { opacity: 0.16, depthWrite: false }));
-      o.r.add(glow); o.r.add(L.all);
-      const head = new T.Mesh(new T.SphereGeometry(0.42, 16, 12), flat(0xffffff, { transparent: false }));
-      o.r.add(head);
-      const burst = new T.Mesh(new T.RingGeometry(1.1, 1.4, 40), flat(0xffb070, { opacity: 0, depthWrite: false, side: T.DoubleSide }));
-      burst.position.set(p[0], p[1], 0.3); o.r.add(burst);
-      o.arcs.push({ curve: lifted, tube: L.g, glow, head, burst, tipM: L.tip, t0: -1 });
-    }
+      o.arcs.push(drawn(lifted, 22, o, o.r, 0.9, 1.4, 0.7, 0.42));
+    });
     for (const q of ends.values()) {
       const ring = new T.Mesh(new T.CircleGeometry(3, 48), flat(C.range, { opacity: 0.28, depthWrite: false }));
       ring.position.set(q[0], q[1], 0.07); o.v.add(ring);
@@ -254,25 +277,20 @@
   function apply(q) {
     p = clamp(q);
     if (!F) return;
-    F.v.visible = p < 0.02;                       // the cut: centerlines and ranges disappear at once
+    const vOn = p < 0.02;                         // the cut: centerlines and ranges disappear at once
+    if (vOn && !F.v.visible) { F.vStart = performance.now(); F.loops.forEach(a => drawArc(a, 0)); F.pulses.forEach(q => { q.m.visible = false; }); }
+    F.v.visible = vOn;
     const dimK = 0.45 * ss(0.5, 0.62, p);
     for (const m of dimmable) m.traverse(o => { if (o.material && o.material.color) { o.material.userData.c0 ??= o.material.color.clone(); o.material.color.copy(o.material.userData.c0).lerp(new T.Color(0x232a37), dimK); } });
     F.arcs.forEach((a, i) => {
       const n = F.arcs.length, st = n > 1 ? Math.min(0.18, 0.18 * 2 / n) : 0, len = 1 - 0.5 - st * (n - 1);
-      const u = ss(0.5 + i * st, 0.5 + i * st + len, p);
-      a.tube.children.forEach(d => { d.visible = d.userData.u <= u + 1e-6; });
-      a.glow.visible = u > 0; a.glow.geometry.setDrawRange(0, Math.floor(u * 120) * 48);
-      a.tipM.visible = u >= 0.98;
-      const on = u > 0 && u < 0.97; a.head.visible = on;
-      if (on) a.head.position.copy(a.curve.getPointAt(u));
-      if (u >= 1 && a.t0 < 0) a.t0 = performance.now();
-      if (u < 1) a.t0 = -1;
+      drawArc(a, ss(0.5 + i * st, 0.5 + i * st + len, p));
     });
   }
   const mark = i => { stage = i; root.dataset.stage = i; steps.forEach((b, k) => { b.classList.toggle('on', k === i); if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); };
   const DUR = (from, to) => RM ? 1 : (Math.max(from, to) <= 0.48 ? 1 : to > from ? 1900 : 260);
   let mode = RM ? 'idle' : 'auto', tween = null, queue = [], next = performance.now() + 2600;
-  const HOLD = [2600, 1500, 4200];
+  const HOLD = [3600, 1500, 4200];
   const nextTween = () => { if (!queue.length) return; const to = queue.shift(); tween = { from: p, to, t: performance.now(), d: DUR(p, to) }; };
   const go = (i, user) => {
     if (user) { mode = 'idle'; root.classList.add('manual'); }
@@ -341,8 +359,14 @@
     if (!visible) return;
     if (tween) { const u = clamp((now - tween.t) / tween.d); apply(tween.from + (tween.to - tween.from) * (u < 1 ? 1 - Math.pow(1 - u, 2.2) : 1)); if (u >= 1) { tween = null; if (queue.length) nextTween(); else next = now + HOLD[stage]; } }
     else if (mode === 'auto' && now >= next) go((stage + 1) % 3);
-    // one ring at the exit when a link lands
-    if (F) F.arcs.forEach(a => {
+    // OLv2 loops draw on a clock while the OLv2 stage is up
+    if (F && F.v.visible) {
+      const t = now - F.vStart;
+      F.loops.forEach(a => drawArc(a, ss(a.at, a.at + a.dur, t)));
+      F.pulses.forEach(q => { const u = ss(q.at, q.at + q.dur, t), on = u > 0 && u < 1; q.m.visible = on; if (on) { const v = q.c.getPointAt(u); q.m.position.set(v.x, v.y, 0.4); } });
+    }
+    // one ring where a link lands
+    if (F) [...F.arcs, ...(F.v.visible ? F.loops : [])].forEach(a => {
       const k = a.t0 < 0 ? 9 : (now - a.t0) / 1000;
       a.burst.material.opacity = k < 0.8 ? 1 - k / 0.8 : 0; const s = 1 + Math.min(k, 0.8) * 1.6; a.burst.scale.set(s, s, 1);
     });

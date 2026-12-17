@@ -748,3 +748,31 @@ button.qv-l:not(.on){opacity:.4;text-decoration:line-through}
 .tgain em{font-style:normal;color:var(--acc);font-weight:700}
 @media (max-width:900px){.tiles{grid-template-columns:1fr 1fr}}
 @media (max-width:600px){.tiles .tile{padding:18px 14px 16px}.tcap{gap:6px}.tcap strong{font-size:16px}.tcap i{font-size:13px}.tgain{font-size:12.5px}}
+
+/* ---- 1217k: cards without step numbers; module cards point at their part of the overview figure ---- */
+.card{min-height:0;padding:28px 28px 26px}
+.card h3{margin:0 0 12px;padding-top:0}
+.card .gain{margin-top:auto;padding-top:16px}
+.card[data-abl]{cursor:pointer;box-shadow:inset 0 3px 0 var(--mc);outline:none}
+.card[data-abl="1"]{--mc:#e3a035}.card[data-abl="2"]{--mc:#d9696b}.card[data-abl="3"]{--mc:#5b8fd6}.card[data-abl="4"]{--mc:#9077c4}
+.card[data-abl]:focus-visible,.card[data-abl].pin{background:var(--card)}
+.arch-wrap{position:relative;line-height:0}
+.arch-wrap img{display:block;width:100%;height:auto}
+.arch-ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .2s}
+.arch-wrap.on .arch-ov{opacity:1}
+.arch-dim{fill:rgba(255,255,255,.74)}
+.arch-box rect{fill:none;stroke-width:6}
+.arch-wrap[data-m="1"] .arch-box rect{stroke:#e3a035}.arch-wrap[data-m="2"] .arch-box rect{stroke:#d9696b}
+.arch-wrap[data-m="3"] .arch-box rect{stroke:#5b8fd6}.arch-wrap[data-m="4"] .arch-box rect{stroke:#9077c4}
+@media (max-width:900px){.card{padding:22px 20px}}
+/* PR chart: the distance term swaps in for the learned scores of the three methods that ship with it */
+.prc-sw{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.prc-sw>span{font-size:13.5px;font-weight:600;color:#181d25}
+.prc-mode .prc-sw .seg{margin:0}
+.prc-plot .rel-cv{opacity:0;transition:opacity .45s}
+.prc-plot .has-rel{transition:opacity .45s}
+.prc-plot.rel .rel-cv{opacity:1}
+.prc-plot.rel .has-rel{opacity:0}
+.prc-plot.rel.hl .rel-cv:not(.on){opacity:.15}
+#prChart.rel .prc-leg tr.relr td:nth-child(n+3){color:#aab1bc}
+@media (min-width:901px){.cards.four .card h3{min-height:2.4em}}

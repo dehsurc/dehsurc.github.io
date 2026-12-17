@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Gelasio:ital,wght@1,400&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1217j">
+<link rel="stylesheet" href="style.css?v=1217k">
 </head>
 <body>
 
@@ -123,17 +123,14 @@
 
   <div class="cards three">
     <article class="card">
-      <p class="step">01</p>
       <h3>Connections depend on detection.</h3>
       <p>A connection across an intersection counts only if its centerline is drawn accurately enough to be matched, yet no road marking guides that curve.</p>
     </article>
     <article class="card">
-      <p class="step">02</p>
       <h3>TOP<sub>ll</sub> measures proximity.</h3>
       <p>Matched predictions of connected lanes end near each other, so a learning-free rule reaches 92.8–96.5% of the upper bound.</p>
     </article>
     <article class="card">
-      <p class="step">03</p>
       <h3>It cannot teach where a lane leads.</h3>
       <p>Since connected lanes always meet, a model is asked only about contact, never about which exits a vehicle in a lane can reach.</p>
     </article>
@@ -194,29 +191,26 @@
     <h2>TopoReach. Designed around<br class="br-wide"> what <span class="em">reachability</span> demands.</h2>
   </div>
   <figure class="fig light wide">
-    <img src="assets/architecture.webp" width="2400" height="857" loading="lazy" decoding="async" alt="Overview of TopoReach.">
+    <div class="arch-wrap" id="archWrap"><img src="assets/architecture.webp" width="2400" height="857" loading="lazy" decoding="async" alt="Overview of TopoReach.">
+      <svg class="arch-ov" viewBox="0 0 2400 857" preserveAspectRatio="none" aria-hidden="true"><path class="arch-dim" fill-rule="evenodd"/><g class="arch-box"></g></svg></div>
   </figure>
   <div class="cards four">
     <article class="card" data-abl="1">
-      <p class="step">01</p>
       <h3>End-Aware Point Refinement</h3>
       <p>Samples bird's-eye-view features along each lane and beyond its ends, where connections attach and detected lanes are least accurate.</p>
       <p class="gain"><b>+3.3</b> DET<sub>l</sub></p>
     </article>
     <article class="card" data-abl="2">
-      <p class="step">02</p>
       <h3>Relative-Pose Pair Head</h3>
       <p>Scores each candidate connection from the features and relative pose of its two lanes, trained to choose among competing exits.</p>
       <p class="gain"><b>+14.1</b> RTOP<sub>ll</sub></p>
     </article>
     <article class="card" data-abl="3">
-      <p class="step">03</p>
       <h3>Topology-Preserving Assignment</h3>
       <p>Keeps the lanes that carry connections matched, since a connection is scored only between matched lanes.</p>
       <p class="gain"><b>+4.6</b> RTOP<sub>ll</sub></p>
     </article>
     <article class="card" data-abl="4">
-      <p class="step">04</p>
       <h3>Approach-Guided TE Association</h3>
       <p>Groups lanes into intersection approaches by the predicted connections and corrects lane–TE links per approach.</p>
       <p class="gain"><b>+4.2</b> TOP<sub>lt</sub></p>
@@ -279,7 +273,7 @@
     <div class="panel prc" id="prChart">
       <div class="prc-plot"><svg id="prSvg" viewBox="0 0 520 440" role="img" aria-label="Precision–recall curves of connections across an intersection with ground-truth lanes"></svg><div class="prc-tip" id="prTip"></div></div>
       <div class="prc-side">
-        <div class="prc-mode"><div class="seg" id="prMode"><button class="on" data-rel="0">Learned scores</button><button data-rel="1">As released</button></div><p>As released, TopoLogic, TopoFG and TopoPoint add a distance term, so any two lanes that share an endpoint look connected. Switch to compare (dashed).</p></div>
+        <div class="prc-mode"><div class="prc-sw"><span>Endpoint-distance term</span><div class="seg" id="prMode"><button class="on" data-rel="0">Off</button><button data-rel="1">On</button></div></div><p>TopoLogic, TopoFG and TopoPoint add this term to their scores as released. It makes any two lanes sharing an endpoint look connected and lowers their accuracy (dashed).</p></div>
         <table class="prc-leg" id="prLeg"><thead><tr><th></th><th></th><th>AP</th><th>AP<sub>&gt;0.5</sub></th></tr></thead><tbody></tbody></table>
         
       </div>
@@ -352,13 +346,13 @@
   <div class="foot-links"><a href="https://arxiv.org/abs/2611.41044" target="_blank" rel="noopener">arXiv</a><a href="#top">Back to top</a></div>
 </footer>
 
-<script src="assets/qual/index.js?v=1217j"></script>
-<script src="assets/rule_demo.js?v=1217j"></script>
-<script src="assets/olr_scoring.js?v=1217j"></script>
-<script src="assets/pr_curves.js?v=1217j"></script>
-<script src="main.js?v=1217j"></script>
+<script src="assets/qual/index.js?v=1217k"></script>
+<script src="assets/rule_demo.js?v=1217k"></script>
+<script src="assets/olr_scoring.js?v=1217k"></script>
+<script src="assets/pr_curves.js?v=1217k"></script>
+<script src="main.js?v=1217k"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="assets/hero3d.js?v=1217j"></script>
-<script src="assets/title_fx.js?v=1217j"></script>
+<script src="assets/hero3d.js?v=1217k"></script>
+<script src="assets/title_fx.js?v=1217k"></script>
 </body>
 </html>
