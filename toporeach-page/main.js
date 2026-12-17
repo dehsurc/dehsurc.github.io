@@ -352,9 +352,11 @@ const RES_NOTE = {
   const COL = { lane: '#969696', gt: '#228b22', tp: '#2450c8', fp: '#e61e1e', fn: '#ff7f0e' };
   const CAMS = [['front_left', 'FL'], ['front_center', 'F'], ['front_right', 'FR'], ['side_left', 'SL'], ['side_right', 'SR'], ['rear_left', 'RL'], ['rear_right', 'RR']];
   const V = document.querySelector('script[src*="qual/index.js"]')?.src.split('?')[1] || '';
-  const scenesEl = root.querySelector('.qv-scenes'), methodsEl = root.querySelector('.qv-methods'), camsEl = root.querySelector('.qv-cams');
-  const bevs = [...root.querySelectorAll('.qv-bev')], src = root.querySelector('.qv-src');
-  const state = { scene: I.scenes[0].id, method: 'toporeach', layers: { tp: 1, fp: 1, fn: 1 } };
+  const scenesEl = root.querySelector('.qv-scenes'), camsEl = root.querySelector('.qv-cams'), bevsEl = root.querySelector('.qv-bevs');
+  const src = root.querySelector('.qv-src');
+  const state = { scene: I.scenes[0].id, layers: { tp: 1, fp: 1, fn: 1 } };
+  // connections per class = arrowheads drawn for it (each arrow is one stroke and one filled head)
+  const heads = (d, m, k) => ((d.bev[m] || {})[k] || '').split('stroke="none"').length - 1;
   const load = id => new Promise(res => {
     if (window.QUAL && window.QUAL[id]) return res(window.QUAL[id]);
     const s = document.createElement('script'); s.src = `assets/qual/${id}.js?${V}`; s.onload = () => res(window.QUAL[id]); document.head.appendChild(s);
@@ -373,10 +375,6 @@ const RES_NOTE = {
     b.title = `Intersection ${i + 1}${s.main ? ' (main paper)' : ' (supplement)'}`;
     b.addEventListener('click', () => show({ scene: s.id })); scenesEl.appendChild(b);
   });
-  I.methods.filter(m => m !== 'gt').forEach(m => {
-    const b = document.createElement('button'); b.role = 'tab'; b.dataset.m = m; b.textContent = NAME[m].replace(' (Ours)', '');
-    b.addEventListener('click', () => show({ method: m })); methodsEl.appendChild(b);
-  });
   root.querySelectorAll('.qv-legend button').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.k; state.layers[k] = state.layers[k] ? 0 : 1; b.classList.toggle('on', !!state.layers[k]); b.setAttribute('aria-pressed', !!state.layers[k]); applyLayers(root);
   }));
@@ -387,20 +385,22 @@ const RES_NOTE = {
     const t = ++token, d = await load(state.scene); if (t !== token) return;
     const idx = I.scenes.findIndex(s => s.id === state.scene), meta = I.scenes[idx];
     scenesEl.querySelectorAll('button').forEach(b => { const on = b.dataset.id === state.scene; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-    methodsEl.querySelectorAll('button').forEach(b => { const on = b.dataset.m === state.method; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
     src.textContent = `Intersection ${idx + 1} of ${I.scenes.length} · OLR subset_A val · ${meta.main ? 'main paper' : 'supplementary material'}`;
     camsEl.innerHTML = CAMS.map(([c, lab]) => `<button class="qv-cam cam-${lab}" data-cam="${c}"><img src="assets/qual/${state.scene}_${c}_s.webp" alt="${lab} camera" loading="lazy"><b>${lab}</b></button>`).join('');
     camsEl.querySelectorAll('.qv-cam').forEach(b => b.addEventListener('click', () => openBox(`<img src="assets/qual/${state.scene}_${b.dataset.cam}.webp" alt="">`)));
-    bevs[0].querySelector('.qv-svg').innerHTML = svgFor(d, 'gt');
-    bevs[1].querySelector('.qv-svg').innerHTML = svgFor(d, state.method);
-    bevs[1].querySelector('figcaption').textContent = NAME[state.method];
-    bevs[1].classList.toggle('ours', state.method === 'toporeach');
+    // every method side by side, ground truth first, each with how many connections it gets right and wrong
+    const N = heads(d, 'gt', 'gt');
+    bevsEl.innerHTML = I.methods.map(m => {
+      const tp = heads(d, m, 'tp'), fp = heads(d, m, 'fp');
+      const st = m === 'gt' ? `<b>${N}</b> connections` : `<b>${tp}</b>/${N} found` + (fp ? `<em>${fp} wrong</em>` : '');
+      return `<figure class="qv-bev${m === 'toporeach' ? ' ours' : ''}${m === 'gt' ? ' gt' : ''}" data-m="${m}"><figcaption>${NAME[m].replace(' (Ours)', '')}</figcaption><p class="qv-st">${st}</p><div class="qv-svg">${svgFor(d, m)}</div></figure>`;
+    }).join('');
+    bevsEl.querySelectorAll('.qv-bev').forEach(f => f.addEventListener('click', () => {
+      const m = f.dataset.m === 'gt' ? 'toporeach' : f.dataset.m;
+      openBox(`<div class="qv-pair"><figure><figcaption>Ground truth</figcaption>${svgFor(d, 'gt')}</figure><figure><figcaption>${NAME[m]}</figcaption>${svgFor(d, m)}</figure></div>`);
+    }));
     applyLayers(root);
   }
-  bevs.forEach(f => f.addEventListener('click', () => {
-    const d = window.QUAL[state.scene];
-    openBox(`<div class="qv-pair"><figure><figcaption>Ground truth</figcaption>${svgFor(d, 'gt')}</figure><figure><figcaption>${NAME[state.method]}</figcaption>${svgFor(d, state.method)}</figure></div>`);
-  }));
 
   // lightbox with wheel / pinch zoom and drag to pan
   const box = document.getElementById('qvBox'), stage = box.querySelector('.qv-box-stage'), inner = box.querySelector('.qv-box-inner');
