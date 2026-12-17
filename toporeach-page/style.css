@@ -772,7 +772,7 @@ button.qv-l:not(.on){opacity:.4;text-decoration:line-through}
 .prc-plot .rel-cv{opacity:0;transition:opacity .45s}
 .prc-plot .has-rel{transition:opacity .45s}
 .prc-plot.rel .rel-cv{opacity:1}
-.prc-plot.rel .has-rel{opacity:0}
+.prc-plot.rel .has-rel{opacity:.22}
 .prc-plot.rel.hl .rel-cv:not(.on){opacity:.15}
 #prChart.rel .prc-leg tr.relr td:nth-child(n+3){color:#aab1bc}
 @media (min-width:901px){.cards.four .card h3{min-height:2.4em}}
