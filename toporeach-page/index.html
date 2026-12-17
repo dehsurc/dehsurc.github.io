@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Gelasio:ital,wght@1,400&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1217zc">
+<link rel="stylesheet" href="style.css?v=1217zd">
 </head>
 <body>
 
@@ -54,7 +54,7 @@
   <div class="hscene" id="heroScene" data-stage="0">
     <div class="hside">
     <ol class="hsteps" aria-label="From OpenLane-V2 to OLR">
-      <li><button data-i="0" aria-current="step"><span class="hdot"></span><b>OpenLane-V2</b><span class="hd">Centerlines are drawn inside the intersection, so connected lanes touch and an endpoint rule finds them.</span></button></li>
+      <li><button data-i="0" aria-current="step"><span class="hdot"></span><b>OpenLane-V2</b><span class="hd">Centerlines are drawn inside the intersection, so connected lanes touch and a simple endpoint rule is enough.</span></button></li>
       <li><button data-i="1"><span class="hdot"></span><b>OLR</b><span class="hd">OLR drops the centerlines inside the intersection and links each entry lane directly to the exit lanes it can reach.</span></button></li>
     </ol>
     </div>
@@ -69,7 +69,7 @@
 <section class="sec" id="shortcut">
   <div class="sec-head">
     <p class="num">01</p>
-    <h2>Connected lanes always touch.<br class="br-wide"> So an <span class="em">endpoint rule</span> finds them.</h2>
+    <h2>Connected lanes always touch.<br class="br-wide"> So an <span class="em">endpoint rule</span> is enough.</h2>
     <p class="lead">OpenLane-V2 annotates a connection when the end of one lane contacts the start of the other. Once lanes are detected, a simple <b>endpoint rule</b>, which links two lanes when the end of one lies within 3&nbsp;m of the start of the other, performs on par with the learned topology heads of existing models on the connections at intersections.</p>
   </div>
 
@@ -340,13 +340,13 @@
   <div class="foot-links"><a href="https://arxiv.org/abs/2611.41044" target="_blank" rel="noopener">arXiv</a><a href="#top">Back to top</a></div>
 </footer>
 
-<script src="assets/qual/index.js?v=1217zc"></script>
-<script src="assets/rule_demo.js?v=1217zc"></script>
-<script src="assets/olr_scoring.js?v=1217zc"></script>
-<script src="assets/pr_curves.js?v=1217zc"></script>
-<script src="main.js?v=1217zc"></script>
+<script src="assets/qual/index.js?v=1217zd"></script>
+<script src="assets/rule_demo.js?v=1217zd"></script>
+<script src="assets/olr_scoring.js?v=1217zd"></script>
+<script src="assets/pr_curves.js?v=1217zd"></script>
+<script src="main.js?v=1217zd"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="assets/hero3d.js?v=1217zc"></script>
-<script src="assets/title_fx.js?v=1217zc"></script>
+<script src="assets/hero3d.js?v=1217zd"></script>
+<script src="assets/title_fx.js?v=1217zd"></script>
 </body>
 </html>

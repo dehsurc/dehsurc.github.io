@@ -207,7 +207,7 @@ h3{font-family:var(--disp);font-weight:600;font-size:21px;line-height:1.25;lette
 .hero-tile b{color:var(--acc)}
 .tablewrap{overflow-x:auto}
 table.res{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums}
-.res th,.res td{padding:12px 14px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.res th,.res td{padding:12px 14px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
 .res th:first-child,.res td:first-child,.res th:nth-child(2),.res td:nth-child(2){text-align:left}
 .res th:first-child,.res td:first-child{border-right:1px solid var(--line)}
 .res th{font-weight:500;color:var(--mute);font-size:13px}
