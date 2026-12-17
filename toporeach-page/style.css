@@ -821,3 +821,24 @@ button.qv-l:not(.on){opacity:.4;text-decoration:line-through}
 .score-badge.good{background:#1f9e6b}
 .score-cell .verdict{font-size:14px;opacity:.85}
 @media (max-width:800px){.score-badge{font-size:12.5px;padding:5px 9px 5px 7px;top:6px;right:6px}.score-badge i{width:14px;height:14px;font-size:10px}}
+/* OLR stats: one row of stats over the full width, turn bar below at full width */
+.olr-stats{grid-template-columns:1fr;gap:0}
+.olr-stats .stat span{white-space:nowrap}
+.olr-stats .turns{margin-top:36px}
+.olr-stats .turnbar{height:14px;border-radius:7px}
+@media (max-width:900px){.olr-stats .stat span{white-space:normal}}
+/* turn distribution as a donut in the same row as the stats */
+.olr-stats .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.turnstat{display:flex;align-items:center;gap:18px}
+.donut{width:96px;height:96px;flex:none}
+.donut circle{fill:none;stroke-width:5.2}
+.donut .t1{stroke:var(--blue)}.donut .t2{stroke:var(--mint)}.donut .t3{stroke:var(--acc)}.donut .t4{stroke:var(--faint)}
+.donut circle{background:none}
+.turnleg{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.turnleg li{display:flex;align-items:center;gap:7px}
+.turnleg i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.turnleg b{margin-left:auto;padding-left:12px;color:var(--ink,#e8ebef);font-weight:600;font-variant-numeric:tabular-nums}
+.turnstat span{margin-top:8px}
+@media (max-width:1100px){.olr-stats .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.olr-stats .stats{grid-template-columns:1fr}}
+.stat .turnleg b{display:inline;font-family:inherit;font-size:13px;line-height:inherit;letter-spacing:0;color:var(--ink)}
