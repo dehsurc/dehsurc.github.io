@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Gelasio:ital,wght@1,400&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1217r">
+<link rel="stylesheet" href="style.css?v=1217s">
 </head>
 <body>
 
@@ -55,12 +55,13 @@
     <div class="hside">
     <ol class="hsteps" aria-label="From OpenLane-V2 to OLR">
       <li><button data-i="0" aria-current="step"><span class="hdot"></span><b>OpenLane-V2</b><span class="hd">Centerlines are drawn inside the intersection, so connected lanes touch and an endpoint rule finds them.</span></button></li>
-      <li><button data-i="1"><span class="hdot"></span><b>Remove the centerlines</b><span class="hd">OLR drops the centerlines inside the intersection. The entry lane and its exits no longer touch.</span></button></li>
-      <li><button data-i="2"><span class="hdot"></span><b>OLR</b><span class="hd">Each entry lane links directly to the exit lanes it can reach.</span></button></li>
+      <li><button data-i="1"><span class="hdot"></span><b>OLR</b><span class="hd">OLR drops the centerlines inside the intersection and links each entry lane directly to the exit lanes it can reach.</span></button></li>
     </ol>
-    <p class="h3d-hint"><span>Click a lane</span> to see where it connects</p>
     </div>
-    <div class="hscene-art" role="img" aria-label="A 3D intersection annotated in OpenLane-V2 and in OLR. Click an incoming lane to see the lanes it connects to."></div>
+    <div class="hart">
+      <div class="hscene-art" role="img" aria-label="A 3D intersection annotated in OpenLane-V2 and in OLR. Click an incoming lane to see the lanes it connects to."></div>
+      <p class="h3d-hint"><span>Click a lane</span> to see where it connects</p>
+    </div>
   </div>
 </section>
 
@@ -345,13 +346,13 @@
   <div class="foot-links"><a href="https://arxiv.org/abs/2611.41044" target="_blank" rel="noopener">arXiv</a><a href="#top">Back to top</a></div>
 </footer>
 
-<script src="assets/qual/index.js?v=1217r"></script>
-<script src="assets/rule_demo.js?v=1217r"></script>
-<script src="assets/olr_scoring.js?v=1217r"></script>
-<script src="assets/pr_curves.js?v=1217r"></script>
-<script src="main.js?v=1217r"></script>
+<script src="assets/qual/index.js?v=1217s"></script>
+<script src="assets/rule_demo.js?v=1217s"></script>
+<script src="assets/olr_scoring.js?v=1217s"></script>
+<script src="assets/pr_curves.js?v=1217s"></script>
+<script src="main.js?v=1217s"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="assets/hero3d.js?v=1217r"></script>
-<script src="assets/title_fx.js?v=1217r"></script>
+<script src="assets/hero3d.js?v=1217s"></script>
+<script src="assets/title_fx.js?v=1217s"></script>
 </body>
 </html>

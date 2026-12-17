@@ -1,5 +1,5 @@
 // Hero: a 3D intersection built in the page (three.js), so every lane, centerline and link is its own object.
-// Stages: 0 OpenLane-V2 (centerlines inside the intersection), 1 centerlines removed, 2 OLR reachability links.
+// Stages: 0 OpenLane-V2 (centerlines inside the intersection), 1 OLR (centerlines fade out, reachability links draw in).
 // Click an incoming lane to see the lanes it connects to.
 (() => {
   const root = document.getElementById('heroScene'), host = root && root.querySelector('.hscene-art');
@@ -262,6 +262,9 @@
       const rim = new T.Mesh(new T.RingGeometry(2.9, 3.05, 48), flat(0xa98cff, { opacity: 0.9, depthWrite: false }));
       rim.position.set(q[0], q[1], 0.075); o.v.add(rim);
     }
+    // everything of the OLv2 view can fade as one
+    o.v.traverse(m => { if (m.material) { m.material.userData.op0 = m.material.opacity; m.material.transparent = true; m.material.needsUpdate = true; } });
+    o.fade = 1;
     overlay.add(o.keep, o.v, o.r);
     const ln0 = pairs[0].ln;
     car.position.set(ln0.end[0] - ln0.dir[0] * 10, ln0.end[1] - ln0.dir[1] * 10, 0);
@@ -271,14 +274,16 @@
 
   // ---------- stages ----------
   const steps = [...root.querySelectorAll('.hsteps button')];
-  const STAGE = [0, 0.48, 1];
+  const STAGE = [0, 1];
   let p = 0, stage = 0;
   function apply(q) {
     p = clamp(q);
     if (!F) return;
-    const vOn = p < 0.02;                         // the cut: centerlines and ranges disappear at once
+    const vOn = p < 0.3;                          // centerlines, loops and ranges fade out before the links draw
     if (vOn && !F.v.visible) { F.vStart = performance.now(); F.loops.forEach(a => drawArc(a, 0)); F.pulses.forEach(q => { q.m.visible = false; }); }
     F.v.visible = vOn;
+    const fade = 1 - ss(0.02, 0.3, p);
+    if (fade !== F.fade) { F.fade = fade; F.v.traverse(o => { if (o.material) o.material.opacity = o.material.userData.op0 * fade; }); }
     const dimK = 0.45 * ss(0.5, 0.62, p);
     for (const m of dimmable) m.traverse(o => { if (o.material && o.material.color) { o.material.userData.c0 ??= o.material.color.clone(); o.material.color.copy(o.material.userData.c0).lerp(new T.Color(0x232a37), dimK); } });
     F.arcs.forEach((a, i) => {
@@ -288,9 +293,9 @@
   }
   const mark = i => { stage = i; root.dataset.stage = i; steps.forEach((b, k) => { b.classList.toggle('on', k === i); if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); };
   // not gated on prefers-reduced-motion: with it on, every stage change was instant and the links never drew
-  const DUR = (from, to) => Math.max(from, to) <= 0.48 ? 1 : to > from ? 1900 : 260;
+  const DUR = (from, to) => to > from ? 2500 : 300;
   let mode = 'auto', tween = null, queue = [], next = performance.now() + 2600;
-  const HOLD = [3600, 1500, 4200];
+  const HOLD = [3600, 4200];
   const nextTween = () => { if (!queue.length) return; const to = queue.shift(); tween = { from: p, to, t: performance.now(), d: DUR(p, to) }; };
   const go = (i, user) => {
     if (user) { mode = 'idle'; root.classList.add('manual'); }
@@ -302,12 +307,12 @@
     tween = null; nextTween();
   };
   function replay() {
-    if (stage === 2) { queue = []; apply(0.5); tween = { from: 0.5, to: 1, t: performance.now(), d: 1700 }; }
+    if (stage === 1) { queue = []; apply(0.5); tween = { from: 0.5, to: 1, t: performance.now(), d: 1700 }; }
     else if (stage === 0 && F) F.vStart = performance.now();
   }
   steps.forEach((b, i) => b.addEventListener('click', () => go(i, true)));
   root.querySelector('.hsteps').addEventListener('keydown', e => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); go(Math.min(2, stage + 1), true); steps[stage].focus(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); go(Math.min(1, stage + 1), true); steps[stage].focus(); }
     if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); go(Math.max(0, stage - 1), true); steps[stage].focus(); }
   });
 
@@ -347,7 +352,7 @@
     feature(u.key); setHover(null);
     if (!root.classList.contains('picked')) { root.classList.add('picked'); const hs = root.querySelector('.h3d-hint span'); if (hs) hs.textContent = 'Click another lane'; }
     // the new lane's links are drawn again on the OLR stage (feature() already restarts the OLv2 draw)
-    if (stage === 2 && !tween) replay();
+    if (stage === 1 && !tween) replay();
   });
 
   // ---------- size and loop ----------
@@ -364,7 +369,7 @@
     requestAnimationFrame(tick);
     if (!visible) return;
     if (tween) { const u = clamp((now - tween.t) / tween.d); apply(tween.from + (tween.to - tween.from) * (u < 1 ? 1 - Math.pow(1 - u, 2.2) : 1)); if (u >= 1) { tween = null; if (queue.length) nextTween(); else next = now + HOLD[stage]; } }
-    else if (mode === 'auto' && now >= next) go((stage + 1) % 3);
+    else if (mode === 'auto' && now >= next) go((stage + 1) % 2);
     // OLv2 loops draw on a clock while the OLv2 stage is up
     if (F && F.v.visible) {
       const t = now - F.vStart;

@@ -617,8 +617,8 @@ h2{font-size:clamp(2.4rem,4.6vw,4.4rem)}
 .hsteps button.on .hd{color:var(--ink2)}
 .hsteps button.on .hdot{background:#fff;border-color:#fff;transform:scale(1.1)}
 .hsteps li:nth-child(1) button.on b{color:var(--olvtag)}
-.hsteps li:nth-child(3) button.on b{color:#ffb070}
-.hsteps li:nth-child(3) button.on .hdot{background:#f89840;border-color:#f89840;box-shadow:0 0 0 6px rgba(248,152,64,.22)}
+.hsteps li:nth-child(2) button.on b{color:#ffb070}
+.hsteps li:nth-child(2) button.on .hdot{background:#f89840;border-color:#f89840;box-shadow:0 0 0 6px rgba(248,152,64,.22)}
 @media (max-width:1000px){
   .hscene{grid-template-columns:1fr;gap:12px}
   .hsteps{order:2}
@@ -797,3 +797,12 @@ button.qv-l:not(.on){opacity:.4;text-decoration:line-through}
 .h3d-hint{position:static;transform:none;align-self:flex-start;font-size:14px;color:#c9d0da;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.22);padding:8px 16px;white-space:normal}
 .h3d-hint span{color:#fff}
 @media (max-width:1000px){.hside{order:2}.h3d-hint{align-self:center;font-size:13px}}
+
+/* lane hint: a solid pill over the top of the scene, outside the edge fade */
+.hart{position:relative;min-width:0;width:100%;max-width:880px;justify-self:center}
+.hart .hscene-art{max-width:none}
+.h3d-hint{position:absolute;top:2%;left:50%;transform:translateX(-50%);z-index:2;align-self:auto;margin:0;
+  font-size:15px;font-weight:500;color:#3a4252;background:#f3f5f8;border:0;border-radius:999px;padding:9px 18px;white-space:nowrap;
+  box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none}
+.h3d-hint span{color:#111722;font-weight:700}
+@media (max-width:1000px){.h3d-hint{font-size:13px;padding:7px 14px;top:1%}}
