@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TopoReach: Is Endpoint Matching All You Need for Lane Topology Reasoning?</title>
+<meta name="description" content="OpenLane-V2 Reachability (OLR) and TopoReach: lane topology reasoning beyond endpoint matching.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Gelasio:ital,wght@1,400&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1222a">
+</head>
+<body>
+
+<header class="bar">
+  <a class="logo" href="#top">Topo<span>Reach</span></a>
+  <nav class="links">
+    <a href="#shortcut">Shortcut</a>
+    <a href="#olr">OLR</a>
+    <a href="#method">Method</a>
+    <a href="#results">Results</a>
+    <a href="#cite">Cite</a>
+  </nav>
+  <a class="ext" href="https://arxiv.org/abs/2611.41044" target="_blank" rel="noopener">arXiv</a>
+</header>
+
+<!-- HERO -->
+<section class="hero" id="top">
+  <div class="hero-text">
+    <h1>Is <span class="em">Endpoint Matching</span> All You Need<br class="br-wide"> for <span class="tfx" id="titleFx"><span class="tw" data-t="Lane">Lane</span> <span class="tw" data-t="Topology">Topology</span> <span class="tw" data-t="Reasoning">Reasoning</span></span>?</h1>
+    <div class="hero-meta">
+      <div>
+        <p class="authors">
+          <a href="https://dehsurc.github.io/" target="_blank" rel="noopener">Kyungmin Kim</a>,
+          <a href="https://sumin1ee.github.io/" target="_blank" rel="noopener">Sumin Lee</a>,
+          <a href="mailto:sungoh0036@hanyang.ac.kr">Sungoh Jeong</a>,
+          <a href="mailto:hyun15946@hanyang.ac.kr">Hyunseok Choi</a>,
+          <a href="mailto:dsa3515@hanyang.ac.kr">Geonyeong Park</a>,
+          <a href="mailto:soonminh@hanyang.ac.kr">Soonmin Hwang</a>
+        </p>
+        <p class="aff"><a href="https://ircv.hanyang.ac.kr" target="_blank" rel="noopener">IRCV Lab</a>, Hanyang University</p>
+      </div>
+      <div class="btns">
+        <a class="btn primary" href="https://arxiv.org/abs/2611.41044" target="_blank" rel="noopener">arXiv</a>
+        <span class="btn ghost">Paper · soon</span>
+        <span class="btn ghost">Code · soon</span>
+        <span class="btn ghost">OLR data · soon</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hscene" id="heroScene" data-stage="0">
+    <div class="hside">
+    <ol class="hsteps" aria-label="From OpenLane-V2 to OLR">
+      <li><button data-i="0" aria-current="step"><span class="hdot"></span><b>OpenLane-V2</b><span class="hd">Centerlines are drawn inside the intersection, so connected lanes touch and a simple endpoint rule is enough.</span></button></li>
+      <li><button data-i="1"><span class="hdot"></span><b>OLR</b><span class="hd">OLR drops the centerlines inside the intersection and links each entry lane directly to the exit lanes it can reach.</span></button></li>
+    </ol>
+    </div>
+    <div class="hart">
+      <div class="hscene-art" role="img" aria-label="A 3D intersection annotated in OpenLane-V2 and in OLR. Click an incoming lane to see the lanes it connects to."></div>
+      <p class="h3d-hint"><span>Click a lane</span> to see where it connects</p>
+    </div>
+  </div>
+</section>
+
+<!-- 01 SHORTCUT -->
+<section class="sec" id="shortcut">
+  <div class="sec-head">
+    <p class="num">01</p>
+    <h2>On OpenLane-V2,<br class="br-wide"> <span class="em">endpoint matching is all you need</span>.</h2>
+    <p class="lead">OpenLane-V2 annotates a connection when the end of one lane contacts the start of the other. Once lanes are detected, a simple <b>endpoint rule</b>, which links two lanes when the end of one lies within 3&nbsp;m of the start of the other, performs on par with the learned topology heads of existing models on the connections at intersections.</p>
+  </div>
+
+  <div class="panel askq" id="askq">
+    <div class="askq-cams"><svg id="askqCam" role="img" aria-label="The three front cameras of the same frame stitched into one view, with the lanes drawn on it"></svg></div>
+    <div class="askq-map"><svg id="askqSvg" role="img" aria-label="Ground-truth lanes of an OpenLane-V2 intersection: entry lane 1, lanes 5, 6 and 7 inside the intersection, and exit lanes 2, 3 and 4"></svg></div>
+    <div class="askq-side">
+      <div class="askq-grp">
+        <p class="askq-lab">Scored by OpenLane-V2</p>
+        <div class="askq-list" id="askqScored"></div>
+        <p class="askq-note">Every scored connection joins two lanes that touch, so an endpoint rule answers it.</p>
+      </div>
+      <div class="askq-grp never">
+        <p class="askq-lab">Never scored</p>
+        <div class="askq-list" id="askqNever"></div>
+        <p class="askq-note">Which exits lane 1 can reach is fixed by how lanes 5, 6 and 7 are drawn, which is detection.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel chart-panel rvl">
+    <div class="rvl-top">
+      <p class="rvl-claim" id="chartClaim"></p>
+      <div class="seg" id="dsSeg">
+        <button class="on" data-ds="OLv2">OpenLane-V2</button>
+        <button data-ds="OLR">OLR</button>
+      </div>
+    </div>
+    <div class="legend rvl-leg">
+      <span><i class="sw learned"></i>Learned topology head <small>trained</small></span>
+      <span><i class="sw rule"></i>Endpoint rule, 3&nbsp;m <small>no training</small></span>
+    </div>
+    <div class="rvl-plot" id="bars" role="img" aria-label="Endpoint rule versus learned topology heads, as a share of the upper bound"></div>
+    <p class="small rvl-foot"><span id="chartMetric">TOP<sub>ll</sub></span> on connections at intersections, as a share of the upper bound: the ground-truth connections among each method's detected lanes.</p>
+  </div>
+</section>
+
+<!-- 02 OLR -->
+<section class="sec alt" id="olr">
+  <div class="sec-head">
+    <p class="num">02</p>
+    <h2>From proximity to <span class="em">reachability</span>.</h2>
+    <p class="lead">We drop the centerlines inside intersections and replace each of them with a direct connection. A model must now infer where each lane leads from the scene. OLR keeps the images, splits, and metrics of OpenLane-V2, so existing methods can be retrained and compared without modification.</p>
+  </div>
+
+  <div class="cards three">
+    <article class="card">
+      <h3>Connections depend on detection.</h3>
+      <p>A connection across an intersection counts only if its centerline is drawn accurately enough to be matched, yet no road marking guides that curve.</p>
+    </article>
+    <article class="card">
+      <h3>TOP<sub>ll</sub> measures proximity.</h3>
+      <p>Matched predictions of connected lanes end near each other, so a learning-free rule reaches 92.8–96.5% of the upper bound.</p>
+    </article>
+    <article class="card">
+      <h3>It cannot teach where a lane leads.</h3>
+      <p>Since connected lanes always meet, a model is asked only about contact, never about which exits a vehicle in a lane can reach.</p>
+    </article>
+  </div>
+
+  <div class="panel score" id="scoring">
+    <div class="score-top">
+      <p class="score-kicker">OpenLane-V2 scores how the centerline is drawn, not where the lane leads.</p>
+      <p class="score-lead">Topology reasoning should decide which exits an entry lane can reach, while the shape of a lane belongs to detection. Yet in OpenLane-V2 a connection across an intersection counts only if its centerline is drawn accurately enough to be matched. So (a), which reaches the correct exit, scores the same as (b), which reaches the wrong one. OLR scores the link itself.</p>
+    </div>
+    <div class="score-2x2">
+      <span></span><p class="score-ch">(a) Correct exit<small>inaccurate centerline, which no road marking guides</small></p><p class="score-ch">(b) Wrong exit</p>
+      <div class="score-row" data-row="olv2">
+        <p class="score-rh">OpenLane-V2<small>Same score for (a) and (b)</small></p>
+        <figure class="score-cell"><div class="score-stage"><svg data-q="a" role="img" aria-label="OpenLane-V2 scoring, correct exit"></svg></div><div class="verdict"></div></figure>
+        <figure class="score-cell"><span class="score-eq bad" aria-hidden="true">=</span><div class="score-stage"><svg data-q="b" role="img" aria-label="OpenLane-V2 scoring, wrong exit"></svg></div><div class="verdict"></div></figure>
+        <div class="score-legend">
+          <span data-role="annotated"><i class="sl ann"></i>annotated</span>
+          <span data-role="predicted"><i class="sl pred"></i>predicted</span>
+          <span data-role="range"><i class="sl range"></i>DET<sub>l</sub> match range</span>
+        </div>
+      </div>
+      <div class="score-row" data-row="olr">
+        <p class="score-rh">OLR<small>Tells (a) from (b)</small></p>
+        <figure class="score-cell"><div class="score-stage"><svg data-q="a" role="img" aria-label="OLR scoring, correct exit"></svg></div><div class="verdict"></div></figure>
+        <figure class="score-cell"><span class="score-eq good" aria-hidden="true">≠</span><div class="score-stage"><svg data-q="b" role="img" aria-label="OLR scoring, wrong exit"></svg></div><div class="verdict"></div></figure>
+        <div class="score-legend">
+          <span data-role="annotated"><i class="sl ann dash"></i>annotated link</span>
+          <span data-role="predicted"><i class="sl pred dash"></i>predicted link</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="split olr-stats">
+    <div>
+      <p class="small label">OLR validation, connections across an intersection</p>
+      <div class="stats">
+        <div class="stat"><b>8.5</b><span>per frame, subset_A</span></div>
+        <div class="stat"><b>51.3<em>%</em></b><span>of entry lanes reach more than one exit</span></div>
+        <div class="stat"><b>46.9<em>%</em></b><span>of entry lanes reach more than one turn</span></div>
+        <div class="stat turnstat"><svg class="donut" viewBox="0 0 42 42" aria-hidden="true"><g transform="rotate(-90 21 21)"><circle class="t1" cx="21" cy="21" r="15.9" pathLength="100" stroke-dasharray="41.6 58.4" stroke-dashoffset="0.0"/><circle class="t2" cx="21" cy="21" r="15.9" pathLength="100" stroke-dasharray="25.7 74.3" stroke-dashoffset="-42.2"/><circle class="t3" cx="21" cy="21" r="15.9" pathLength="100" stroke-dasharray="30.2 69.8" stroke-dashoffset="-68.5"/><circle class="t4" cx="21" cy="21" r="15.9" pathLength="100" stroke-dasharray="0.4 99.6" stroke-dashoffset="-99.3"/></g></svg><div><ul class="turnleg"><li><i class="t1"></i>Straight<b>42.2</b></li><li><i class="t2"></i>Left<b>26.3</b></li><li><i class="t3"></i>Right<b>30.8</b></li><li><i class="t4"></i>U-turn<b>0.7</b></li></ul><span>turn distribution, subset_A</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 METHOD -->
+<section class="sec" id="method">
+  <div class="sec-head">
+    <p class="num">03</p>
+    <h2><span class="em">TopoReach</span>. Designed around<br class="br-wide"> what reachability demands.</h2>
+  </div>
+  <figure class="fig light wide">
+    <div class="arch-wrap" id="archWrap"><img src="assets/architecture.webp" width="2400" height="857" loading="lazy" decoding="async" alt="Overview of TopoReach.">
+      <svg class="arch-ov" viewBox="0 0 2400 857" preserveAspectRatio="none" aria-hidden="true"><path class="arch-dim" fill-rule="evenodd"/><g class="arch-box"></g></svg></div>
+  </figure>
+  <div class="cards four">
+    <article class="card" data-abl="1">
+      <h3>End-Aware Point Refinement</h3>
+      <p>Samples bird's-eye-view features along each lane and beyond its ends, where connections attach and detected lanes are least accurate.</p>
+      <p class="gain"><b>+3.3</b> DET<sub>l</sub></p>
+    </article>
+    <article class="card" data-abl="2">
+      <h3>Relative-Pose Pair Head</h3>
+      <p>Scores each candidate connection from the features and relative pose of its two lanes, trained to choose among competing exits.</p>
+      <p class="gain"><b>+14.1</b> RTOP<sub>ll</sub></p>
+    </article>
+    <article class="card" data-abl="3">
+      <h3>Topology-Preserving Assignment</h3>
+      <p>Keeps the lanes that carry connections matched, since a connection is scored only between matched lanes.</p>
+      <p class="gain"><b>+4.6</b> RTOP<sub>ll</sub></p>
+    </article>
+    <article class="card" data-abl="4">
+      <h3>Approach-Guided TE Association</h3>
+      <p>Groups lanes into intersection approaches by the predicted connections and corrects lane–TE links per approach.</p>
+      <p class="gain"><b>+4.2</b> TOP<sub>lt</sub></p>
+    </article>
+  </div>
+
+  <div class="panel abl" id="ablation">
+    <div class="panel-top">
+      <p class="demo-kicker">What each module adds</p>
+      <div class="seg" id="ablSeg">
+        <button class="on" data-m="3">RTOP<sub>ll</sub></button>
+        <button data-m="0">ROLS</button>
+        <button data-m="1">DET<sub>l</sub></button>
+        <button data-m="2">DET<sub>t</sub></button>
+        <button data-m="4">TOP<sub>lt</sub></button>
+      </div>
+    </div>
+    <div class="abl-rows" id="ablRows"></div>
+    <p class="abl-cap">Cumulative ablation on OLR subset_A val. Each row adds one component to the row above. Shown first is RTOP<sub>ll</sub>, the lane–lane topology metric that OLR redefines. The base detector shares our detector but uses the lane–lane head of TopoNet.</p>
+  </div>
+</section>
+
+<!-- 04 RESULTS -->
+<section class="sec alt" id="results">
+  <div class="sec-head">
+    <p class="num">04</p>
+    <h2><span class="em">State of the art</span> on OLR<br class="br-wide"> and on OpenLane-V2.</h2>
+  </div>
+
+
+  <div class="panel">
+    <div class="panel-top">
+      <div class="seg" id="subSeg">
+        <button class="on" data-sub="A">subset_A</button>
+        <button data-sub="B">subset_B</button>
+        <button data-sub="V">OpenLane-V2</button>
+      </div>
+      <p class="small" id="resNote">Best in bold, second underlined. Shaded: RTOP<sub>ll</sub>, the metric OLR redefines</p>
+    </div>
+    <div class="tiles res-tiles" id="resTiles"></div>
+    <div class="tablewrap"><table class="res" id="resTable"></table></div>
+  </div>
+
+</section>
+
+<!-- 05 GIVEN GT LANES -->
+<section class="sec" id="gtlanes">
+  <div class="sec-head">
+    <p class="num">05</p>
+    <h2>Same lanes. <span class="em">Better connections</span>.</h2>
+    <p class="lead">Every method receives the ground-truth lanes of OLR, so methods differ only in how they connect them. The endpoint rule recovers 0.3% of the connections across an intersection, since an entry lane and the exits it reaches do not touch.</p>
+  </div>
+
+  <div class="gt-stats">
+      <div class="stats two">
+        <div class="stat"><b>89.5</b><span>AP (CoPo 86.8)</span></div>
+        <div class="stat"><b>82.1</b><span>AP<sub>&gt;0.5</sub> (CoPo 69.7)</span></div>
+      </div>
+      <p class="figcap">The lead comes from the reachability decision, not from where the lanes are placed.</p>
+  </div>
+  <div class="panel prc" id="prChart">
+      <div class="prc-plot"><svg id="prSvg" viewBox="0 0 520 440" role="img" aria-label="Precision–recall curves of connections across an intersection with ground-truth lanes"></svg><div class="prc-tip" id="prTip"></div></div>
+      <div class="prc-side">
+        <div class="prc-mode"><div class="prc-sw"><span>Endpoint-distance term</span><div class="seg" id="prMode"><button class="on" data-rel="0">Off</button><button data-rel="1">On</button></div></div><p>TopoLogic, TopoFG and TopoPoint add this term to their scores as released. It makes any two lanes sharing an endpoint look connected and lowers their accuracy: their curves drop from the faint solid line to the dashed one.</p></div>
+        <table class="prc-leg" id="prLeg"><thead><tr><th></th><th></th><th>AP</th><th>AP<sub>&gt;0.5</sub></th></tr></thead><tbody></tbody></table>
+        
+      </div>
+      <p class="prc-cap">OLR <i>subset_A</i> val. Solid: learned scores; dashed: TopoLogic, TopoFG, and TopoPoint as released, whose distance term makes any two lanes sharing an endpoint look connected. AP: area under each solid curve; AP<sub>&gt;0.5</sub>: its part left of the dot.</p>
+    </div>
+  
+</section>
+
+<!-- 06 QUALITATIVE -->
+<section class="sec alt" id="qual">
+  <div class="sec-head">
+    <p class="num">06</p>
+    <h2>TopoReach <span class="em">keeps nearly all connections</span>.</h2>
+    <p class="lead">With similar centerlines across methods, the difference lies mainly in the connection decision. Prior methods miss many connections (orange) and link some lanes to unreachable exits (red).</p>
+  </div>
+  <div class="qv" id="qualViewer">
+    <div class="qv-top">
+      <div class="qv-scenes" role="tablist" aria-label="Intersection"></div>
+      <p class="qv-src"></p>
+    </div>
+    <div class="qv-body">
+      <div class="qv-cams"></div>
+      <div class="qv-bevwrap">
+        <div class="qv-bevs"></div>
+        <div class="qv-legend">
+          <span class="qv-l lane"><i></i>Lane centerline</span>
+          <span class="qv-l gt"><i></i>GT</span>
+          <button class="qv-l tp on" data-k="tp" aria-pressed="true"><i></i>TP</button>
+          <button class="qv-l fp on" data-k="fp" aria-pressed="true"><i></i>FP</button>
+          <button class="qv-l fn on" data-k="fn" aria-pressed="true"><i></i>FN</button>
+          <span class="qv-hint">Click a panel to compare it with the ground truth</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="qv-box" id="qvBox" hidden>
+    <div class="qv-box-stage"><div class="qv-box-inner"></div></div>
+    <div class="qv-box-leg" hidden></div>
+    <div class="qv-box-ctrl"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="fit">Fit</button><button data-z="close" aria-label="Close">✕</button></div>
+  </div>
+</section>
+
+<!-- 06 CITE -->
+<section class="sec" id="cite">
+  <div class="cite">
+    <div>
+      <p class="num">07</p>
+      <h2><span class="em">Cite</span> this work.</h2>
+      <p class="lead">If OLR or TopoReach helps your research, please cite the paper.</p>
+    </div>
+    <div class="bib">
+      <div class="bib-top"><span class="small">BibTeX</span><button id="copyBib">Copy</button></div>
+<pre id="bibText">@article{kim2026endpoint,
+  title   = {Is Endpoint Matching All You Need for
+             Lane Topology Reasoning?},
+  author  = {Kim, Kyungmin and Lee, Sumin and Jeong, Sungoh and
+             Choi, Hyunseok and Park, Geonyeong and Hwang, Soonmin},
+  journal = {arXiv preprint arXiv:2611.41044},
+  year    = {2026}
+}</pre>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <p class="small">TopoReach, Hanyang University</p>
+  <div class="foot-links"><a href="https://arxiv.org/abs/2611.41044" target="_blank" rel="noopener">arXiv</a><a href="#top">Back to top</a></div>
+</footer>
+
+<script src="assets/qual/index.js?v=1222a"></script>
+<script src="assets/olr_scoring.js?v=1222a"></script>
+<script src="assets/pr_curves.js?v=1222a"></script>
+<script src="assets/ask_fig.js?v=1222a"></script>
+<script src="main.js?v=1222a"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="assets/hero3d.js?v=1222a"></script>
+<script src="assets/title_fx.js?v=1222a"></script>
+</body>
+</html>
