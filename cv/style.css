@@ -31,7 +31,7 @@ body.cv { background-image: none; }          /* no wash behind a document */
 /* ---------- masthead ---------------------------------------------------- */
 
 .cv-head, .cv-row, .foot {
-  max-width: 46rem;
+  max-width: 62rem;
   margin: 0 auto;
   padding-left: var(--gutter); padding-right: var(--gutter);
 }
@@ -224,3 +224,6 @@ a.dl:hover > .arrow { transform: translateY(.12em); }
   a { color: #000; text-decoration: none; }
   .pub .links { display: none; }
 }
+
+/* Hyphenated words stay on one line. */
+.nb { white-space: nowrap; }
