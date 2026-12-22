@@ -1002,3 +1002,10 @@ svg.qmode .aq-badge.inner{opacity:0}
 .abl-row.hot .abl-f{background:var(--mc)}
 .abl-row.hot .abl-d.up{color:color-mix(in srgb,var(--mc) 75%,#000)}
 .abl-rows.has-hot .abl-row:not(.hot){opacity:.5}
+
+/* wide screens: running text fills its column, and no line ends in a lone word */
+p,.figcap,.lead,li{text-wrap:pretty}
+@media (min-width:1101px){
+  .sec-head .lead{max-width:1040px}
+  .score-kicker,.score-lead,.figcap{max-width:none}
+}

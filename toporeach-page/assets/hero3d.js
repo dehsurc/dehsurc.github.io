@@ -101,6 +101,22 @@
   const roof = new T.Mesh(new T.BoxGeometry(1.6, 1.8, 0.12), lit(0xf4f5f7)); roof.position.set(0, -0.25, 1.9); car.add(roof);
   for (const [x, y] of [[-0.95, 1.4], [0.95, 1.4], [-0.95, -1.4], [0.95, -1.4]]) { const w = new T.Mesh(new T.CylinderGeometry(0.38, 0.38, 0.3, 16), mat(0x14181f)); w.rotation.z = Math.PI / 2; w.position.set(x, y, 0.38); car.add(w); }
   for (const x of [-0.6, 0.6]) { const l = new T.Mesh(new T.BoxGeometry(0.4, 0.06, 0.18), flat(0xe0505a, { transparent: false })); l.position.set(x, -2.21, 0.95); car.add(l); }
+  // headlights: lamps wrap the front corners, each throws a soft beam on the road
+  const beamTex = (() => {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+    const g = c.getContext('2d'), im = g.createImageData(128, 256);
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 128; x++) {
+      const t = 1 - y / 255, half = 0.16 + 0.8 * t, u = Math.abs(x / 63.5 - 1) / half; // t: 0 at the lamp, 1 at the far end
+      const a = u >= 1 ? 0 : Math.pow(Math.cos(u * Math.PI / 2), 1.4) * Math.pow(1 - t, 1.3) * Math.min(1, t * 14 + 0.35);
+      const k = (y * 128 + x) * 4; im.data[k] = 255; im.data[k + 1] = 240; im.data[k + 2] = 205; im.data[k + 3] = 255 * a;
+    }
+    g.putImageData(im, 0, 0); return new T.CanvasTexture(c);
+  })();
+  for (const x of [-0.72, 0.72]) {
+    const l = new T.Mesh(new T.BoxGeometry(0.52, 0.5, 0.3), mat(0xffe9a8)); l.position.set(x, 1.99, 1.08); car.add(l);
+    const b = new T.Mesh(new T.PlaneGeometry(5.6, 11), new T.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: 0.75, depthWrite: false, blending: T.AdditiveBlending }));
+    b.position.set(x * 1.3, 2.2 + 5.5, 0.012); b.renderOrder = -1; car.add(b); // under the lanes, so their colours stay
+  }
   add(car);
 
   // ---------- lane objects ----------
