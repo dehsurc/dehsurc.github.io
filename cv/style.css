@@ -210,6 +210,9 @@ a.dl:hover > .arrow { transform: translateY(.12em); }
 
   .cv-row { padding-top: 6pt; padding-bottom: 0; break-inside: auto; }
   .cv-row h2 { font-size: 11pt; margin-bottom: 5pt; border-bottom-color: #000; }
+  /* Never leave a section heading alone at the foot of a page. */
+  .cv-row > .head { break-after: avoid; }
+  body { line-height: 1.36; }
   .cv-note { font-size: 8.6pt; margin: -2pt 0 5pt; }
   .pub-key { font-size: 8.2pt; margin-top: 2pt; padding-top: 3pt; }
 
