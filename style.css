@@ -374,13 +374,17 @@ a:hover > .arrow { transform: translate(.1em, -.1em); }
 .venue {
   font-size: .86rem; font-weight: 500; color: var(--soft);
 }
-.pub .links { margin: .5rem 0 0; font-size: .82rem; display: flex; flex-wrap: wrap; gap: .9rem; }
+.pub .links { margin: .65rem 0 0; display: flex; flex-wrap: wrap; gap: .45rem; }
 .pub .links a {
-  font-size: .86rem; font-weight: 500;
-  text-decoration: none; color: var(--accent);
-  border-bottom: 1px solid var(--accent-soft);
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: .28rem .68rem; border: 1px solid var(--rule); border-radius: 999px;
+  font-size: .82rem; font-weight: 500; line-height: 1.35;
+  text-decoration: none; color: var(--accent); background: var(--paper);
+  transition: border-color .2s ease;
 }
-.pub .links a:hover { border-bottom-color: var(--accent); }
+.pub .links a:hover { border-color: var(--accent); }
+.ico { width: 1.05em; height: 1.05em; flex: none; fill: currentColor; }
+.ln { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
 .soft { color: var(--faint); }
 

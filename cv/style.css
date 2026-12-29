@@ -148,7 +148,13 @@ body.cv { background-image: none; }          /* no wash behind a document */
 .pub .meta { margin: .12rem 0 0; }
 .venue { font-size: .93rem; color: var(--soft); }
 .pub .links { margin: .2rem 0 0; display: flex; flex-wrap: wrap; gap: .9rem; }
-.pub .links a { font-size: .93rem; }
+/* icon and label only: no pill in a document */
+.pub .links a {
+  gap: .3rem; padding: 0; border: 0; border-radius: 0; background: none;
+  font-size: .9rem; font-weight: 400;
+}
+.pub .links a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.pub .links .ico { width: .95em; height: .95em; }
 
 /* ---------- skills ------------------------------------------------------ */
 
