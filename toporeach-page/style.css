@@ -90,7 +90,7 @@ sub{font-size:.7em}
 .small{font-size:12px;color:var(--mute)}
 .acc{color:var(--acc)}
 .dim{color:var(--faint)}
-.em{color:var(--acc);font-family:Georgia,"Gelasio",serif;font-style:italic;font-weight:400;letter-spacing:-.01em}
+.em{color:var(--acc);font-family:"Gelasio",Georgia,serif;font-style:italic;font-weight:500;letter-spacing:-.01em}
 
 /* top bar */
 .bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 max(28px,calc((100% - var(--maxw))/2));background:var(--barbg);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
@@ -459,7 +459,7 @@ h1,h2,.h3big{text-wrap:balance}
 .sec-head{grid-template-columns:200px minmax(0,1fr) 300px}
 h2{font-size:clamp(2.4rem,4.4vw,4.4rem)}
 @media (max-width:1000px){.sec-head{grid-template-columns:1fr}}
-@media (max-width:1100px){.em{white-space:normal}}
+@media (max-width:1200px){.em{white-space:normal}}
 
 /* headings: label | headline, side text under the headline (our headlines are sentences, longer than the reference's) */
 .sec-head{grid-template-columns:200px minmax(0,1fr);column-gap:36px}
